@@ -258,6 +258,7 @@ class CaiDatFragment : Fragment() {
         // Khong con muc "Chấm bài bằng AI trên tablet" (bo ngay 28/9/2026): tablet khong con
         // may cham nao de bat tat, bai nao cung cham bang Claude o tab Bai.
 
+        veNhomHoc(c)
         veNhomPin(c)
         veNangCao()
     }
@@ -277,6 +278,33 @@ class CaiDatFragment : Fragment() {
         if (!moNangCao) return
         veNhomTuXa()
         veNguyHiem()
+    }
+
+    /**
+     * Nhom "Học tập" (30/11/2026, Ba Huy chot): cong tac "Mở phần lớp 9", gui lenh CAIDAT
+     * [Duong.F_MO_LOP9] nhu cac muc khac, tablet la nguon su that va ghi lai hop/caidat. Bat thi
+     * trang Luyen tap, man nop bai, de thi cua Le Hoa chuyen sang lop 9 (van vao lai lop 8 duoc);
+     * tat thi ve nhu lop 8, tien do lop 9 van giu. Hoi lai truoc khi gui vi day la viec lon, mot
+     * nam bat mot lan. Tablet ban cu khong ghi truong nay thi khong co nhom.
+     */
+    private fun veNhomHoc(c: CaiDat) {
+        val mo = c.moLop9 ?: return
+        b.than.addView(tieu("Học tập"))
+        b.than.addView(nhom(
+            mucBatTat("Mở phần lớp 9", mo, "Luyện tập, nộp bài, đề thi theo lớp 9. Vẫn vào lại được lớp 8") {
+                val con = getString(R.string.child_name)
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(if (mo) "Tắt phần lớp 9?" else "Mở phần lớp 9?")
+                    .setMessage(
+                        if (mo) "Tablet về như lớp 8. Tiến độ lớp 9 của $con vẫn giữ, mở lại là thấy lại."
+                        else "Trang Luyện tập của $con mở ở lớp 9, có nút Lớp 8 để vào lại phần lớp 8. " +
+                            "Nộp bài và đề thi tự mở theo lớp 9."
+                    )
+                    .setPositiveButton(if (mo) "Tắt" else "Mở") { _, _ -> guiCaiDat(Duong.F_MO_LOP9, !mo) }
+                    .setNegativeButton(R.string.huy, null)
+                    .show()
+            }
+        ))
     }
 
     /**

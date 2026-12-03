@@ -924,22 +924,23 @@ class BangFragment : Fragment() {
      */
     private fun veDeThi(tt: TrangThai, doDam: Float) {
         val cac = HangDeThi.theoMon(tt.deThi.orEmpty())
-        if (cac.map { it.mon } != cacHangDeThi.keys.toList()) {
+        // Khoa hang la mon va lop (30/11/2026): mo phan lop 9 thi mot mon co hai hang.
+        if (cac.map { it.khoa } != cacHangDeThi.keys.toList()) {
             val lop = LayoutInflater.from(requireContext())
             b.hopDeThi.removeAllViews()
             cacHangDeThi = cac.associate { m ->
                 val h = ItemDeThiBinding.inflate(lop, b.hopDeThi, false)
                 // Bam thi doc lai danh sach luc bam, theo ten mon, khong giu danh sach luc dung
                 // hang: hang chi dung lai khi mon doi, con tinh trang tung de doi luon.
-                h.nutXemDe.setOnClickListener { hoiMoDeThi(m.mon) }
+                h.nutXemDe.setOnClickListener { hoiMoDeThi(m.mon, m.lop) }
                 b.hopDeThi.addView(h.root)
-                m.mon to h
+                m.khoa to h
             }
         }
         b.theDeThi.visibility = if (cac.isEmpty()) View.GONE else View.VISIBLE
         cac.forEach { m ->
-            val h = cacHangDeThi[m.mon] ?: return@forEach
-            h.tieuDeDeThi.text = HangDeThi.tieuDe(m.mon)
+            val h = cacHangDeThi[m.khoa] ?: return@forEach
+            h.tieuDeDeThi.text = m.tenHang
             h.chuDeThi.text = HangDeThi.tomTat(m.cac)
             h.khoiDeThi.alpha = doDam
             h.nutXemDe.isEnabled = true
@@ -954,13 +955,15 @@ class BangFragment : Fragment() {
      * [HangDeThi.hoiLai]: tablet mo ca de lop chua hoc toi, nen Ba Huy nen biet minh dang mo mot
      * de con chua hoc toi (de can toi dau, lop con thieu phan nao), hay mot de con da lam roi.
      */
-    private fun hoiMoDeThi(mon: String) {
-        val ds = moiNhat?.deThi.orEmpty().filter { it.mon == mon }
+    private fun hoiMoDeThi(mon: String, lop: Int) {
+        val tatCa = moiNhat?.deThi.orEmpty()
+        val ds = tatCa.filter { it.mon == mon && it.lop == lop }
         if (ds.isEmpty()) return
         val con = getString(R.string.child_name)
         val dong = ds.map { HangDeThi.dong(it, con) }.toTypedArray()
+        val ghiLop = tatCa.any { it.lop != DeThiTT.LOP_8 }
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(HangDeThi.tieuDe(mon))
+            .setTitle(HangDeThi.tieuDe(mon, if (ghiLop) lop else null))
             .setItems(dong) { _, i -> xacNhanMoDeThi(ds[i]) }
             .setNegativeButton(R.string.huy, null)
             .show()

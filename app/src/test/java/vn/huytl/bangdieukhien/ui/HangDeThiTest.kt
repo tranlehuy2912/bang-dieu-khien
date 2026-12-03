@@ -23,10 +23,11 @@ class HangDeThiTest {
         sao: Int = -1,
         toiDa: Int = -1,
         nopLuc: Long = 0L,
-        doRong: Int = -1
+        doRong: Int = -1,
+        lop: Int = DeThiTT.LOP_8
     ) = DeThiTT(
         ma = ma, ten = "Đề $ma", tt = tt, mon = mon, phamVi = phamVi, thieu = thieu,
-        sao = sao, toiDa = toiDa, nopLuc = nopLuc, doRong = doRong
+        sao = sao, toiDa = toiDa, nopLuc = nopLuc, doRong = doRong, lop = lop
     )
 
     @Test
@@ -197,5 +198,32 @@ class HangDeThiTest {
             "Mở cho Lê Hòa làm ngay. Đề nằm ở trang Luyện tập, Lê Hòa bấm Bắt đầu thì đồng hồ mới chạy.",
             HangDeThi.hoiLai(de("GK1-2", DeThiTT.SAN), con)
         )
+    }
+
+    /**
+     * Tablet mo phan lop 9 (30/11/2026): moi mon moi lop mot hang, hang lop 9 truoc, tieu de ghi lop.
+     * Chua co de lop 9 thi tieu de nhu cu.
+     */
+    @Test
+    fun co_de_lop_9_thi_tach_hang_theo_lop_va_ghi_lop() {
+        val ds = listOf(
+            de("TGK1-1", DeThiTT.XONG, mon = "Toán"),
+            de("GK1-1", DeThiTT.SAN, mon = "Tiếng Anh"),
+            de("TV10-1", DeThiTT.KHOA, mon = "Toán", lop = DeThiTT.LOP_9),
+            de("VV10-1", DeThiTT.KHOA, mon = "Ngữ văn", lop = DeThiTT.LOP_9),
+            de("T9GK1-1", DeThiTT.SAN, mon = "Toán", lop = DeThiTT.LOP_9)
+        )
+        val hang = HangDeThi.theoMon(ds)
+        assertEquals(
+            listOf("Đề thi thử Toán 9", "Đề thi thử Ngữ văn 9", "Đề thi thử Toán 8", "Đề thi thử Tiếng Anh 8"),
+            hang.map { it.tenHang }
+        )
+        assertEquals(listOf("TV10-1", "T9GK1-1"), hang[0].cac.map { it.ma })
+        assertEquals(hang.size, hang.map { it.khoa }.toSet().size)
+
+        val chiLop8 = HangDeThi.theoMon(listOf(de("TGK1-1", DeThiTT.XONG), de("GK1-1", DeThiTT.SAN, mon = "Tiếng Anh")))
+        assertEquals(listOf("Đề thi thử Toán", "Đề thi thử Tiếng Anh"), chiLop8.map { it.tenHang })
+        assertEquals("Đề thi thử KHTN 9", HangDeThi.tieuDe("Khoa học tự nhiên", DeThiTT.LOP_9))
+        assertEquals("Đề thi thử", HangDeThi.tieuDe("", DeThiTT.LOP_9))
     }
 }

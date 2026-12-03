@@ -122,4 +122,16 @@ class DeThiTTTest {
         assertEquals(-1, cu[0].doRong)
         assertEquals(-1, cu[0].sao)
     }
+
+    /** Truong lop (30/11/2026): tablet moi gui 8 hay 9, vang (tablet ban cu) la lop 8. */
+    @Test
+    fun doc_lop_cua_de_vang_la_lop_8() {
+        val deLop9 = mapOf(
+            "ma" to "TV10-1", "mon" to "Toán", "ten" to "Đề vào 10 số 1", "tt" to "KHOA", Duong.F_LOP to 9L
+        )
+        val ds = DeThiTT.doc(listOf(deToan, deLop9), null)!!
+        assertEquals(DeThiTT.LOP_8, ds[0].lop)
+        assertEquals(DeThiTT.LOP_9, ds[1].lop)
+        assertEquals(DeThiTT.LOP_8, DeThiTT.doc(null, listOf(deAnhCu))!!.single().lop)
+    }
 }

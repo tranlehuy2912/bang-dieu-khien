@@ -20,37 +20,66 @@ import java.util.Locale
  * [DeThiTT.thieu]), o day chi ghep chu.
  *
  * Tach khoi BangFragment de test duoc thu tu va cau chu ma khong can man hinh, y nhu [GioRieng].
+ *
+ * LOP 9 (30/11/2026, Ba Huy chot). Tablet mo phan lop 9 thi gui ca de lop 9 (truong lop cua tung de,
+ * [DeThiTT.lop]). Luc do moi mon moi lop mot hang, hang lop 9 truoc vi la lop dang hoc, va tieu de
+ * ghi ro lop ("Đề thi thử Toán 9", "Đề thi thử Toán 8"). Chua co de lop 9 nao thi hang va tieu de
+ * y nhu truoc.
  */
 object HangDeThi {
 
     private const val TOAN = "Toán"
     private const val KHTN = "Khoa học tự nhiên"
 
-    /** Thu tu hang tren man Bang. Mon la (tablet ban moi hon them mon) xep sau, theo thu tu gap. */
-    private val THU_TU = listOf(TOAN, KHTN, DeThiTT.MON_ANH)
+    /**
+     * Thu tu hang tren man Bang. Mon la (tablet ban moi hon them mon) xep sau, theo thu tu gap. Ngu
+     * van co de tu lop 9 (de thi vao lop 10, 30/11/2026).
+     */
+    private val THU_TU = listOf(TOAN, KHTN, DeThiTT.MON_ANH, "Ngữ văn")
 
     private val VN = Locale.forLanguageTag("vi-VN")
 
-    /** Mot hang: ten mon nhu tablet gui, va cac de cua mon do theo thu tu tablet gui. */
-    data class Mon(val mon: String, val cac: List<DeThiTT>)
+    /**
+     * Mot hang: ten mon nhu tablet gui, cac de cua mon do theo thu tu tablet gui, lop cua cac de, va
+     * [ghiLop]: tieu de co ghi lop khong (khi danh sach co de lop 9).
+     */
+    data class Mon(
+        val mon: String,
+        val cac: List<DeThiTT>,
+        val lop: Int = DeThiTT.LOP_8,
+        val ghiLop: Boolean = false
+    ) {
+        /** Khoa cua hang trong BangFragment: mot mon co the co hai hang, lop 8 va lop 9. */
+        val khoa: String get() = "$mon|$lop"
+
+        /** Tieu de cua hang: "Đề thi thử Toán", hay "Đề thi thử Toán 9" khi [ghiLop]. */
+        val tenHang: String get() = HangDeThi.tieuDe(mon, if (ghiLop) lop else null)
+    }
 
     /**
-     * Gom de theo mon, moi mon mot hang: Toan, KHTN, Tieng Anh, roi toi mon la. Mon khong co de
-     * nao thi khong co hang. Trong mot hang, de giu thu tu tablet gui (thu tu trong bo de).
+     * Gom de theo mon va lop, moi mon moi lop mot hang: Toan, KHTN, Tieng Anh, Ngu van, roi toi mon
+     * la; co de lop 9 thi cac hang lop 9 dung truoc cac hang lop 8. Mon khong co de nao thi khong
+     * co hang. Trong mot hang, de giu thu tu tablet gui (thu tu trong bo de).
      */
-    fun theoMon(ds: List<DeThiTT>): List<Mon> =
-        ds.groupBy { it.mon }
-            .map { (mon, cac) -> Mon(mon, cac) }
-            .sortedBy { THU_TU.indexOf(it.mon).let { i -> if (i < 0) THU_TU.size else i } }
+    fun theoMon(ds: List<DeThiTT>): List<Mon> {
+        val ghiLop = ds.any { it.lop != DeThiTT.LOP_8 }
+        return ds.groupBy { it.mon to it.lop }
+            .map { (k, cac) -> Mon(k.first, cac, k.second, ghiLop) }
+            .sortedWith(compareBy({ -it.lop }, { THU_TU.indexOf(it.mon).let { i -> if (i < 0) THU_TU.size else i } }))
+    }
 
     /**
      * "Đề thi thử Toán", "Đề thi thử KHTN", "Đề thi thử Tiếng Anh". KHTN viet tat vi ten day du
-     * dai qua cho dong chu nho canh nut. Tablet khong ghi mon thi chi con "Đề thi thử".
+     * dai qua cho dong chu nho canh nut. Tablet khong ghi mon thi chi con "Đề thi thử". [lop] khac
+     * null thi them lop sau ten mon: "Đề thi thử Toán 9" (30/11/2026).
      */
-    fun tieuDe(mon: String): String = when (mon) {
-        "" -> "Đề thi thử"
-        KHTN -> "Đề thi thử KHTN"
-        else -> "Đề thi thử $mon"
+    fun tieuDe(mon: String, lop: Int? = null): String {
+        val goc = when (mon) {
+            "" -> "Đề thi thử"
+            KHTN -> "Đề thi thử KHTN"
+            else -> "Đề thi thử $mon"
+        }
+        return if (lop == null || mon.isEmpty()) goc else "$goc $lop"
     }
 
     /**

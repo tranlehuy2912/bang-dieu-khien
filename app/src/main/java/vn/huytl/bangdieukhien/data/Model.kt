@@ -265,7 +265,12 @@ data class DeThiTT(
     val toiDa: Int = -1,
     val nopLuc: Long = 0L,
     val phut: Int = 0,
-    val doRong: Int = -1
+    val doRong: Int = -1,
+    /**
+     * Lop cua de (30/11/2026, Ba Huy chot mo phan lop 9), doc tu [Duong.F_LOP]. Tablet chi gui de lop
+     * 9 khi da mo phan lop 9. Vang (tablet ban cu) la lop 8.
+     */
+    val lop: Int = LOP_8
 ) {
     val daNop: Boolean get() = sao >= 0 && toiDa > 0
 
@@ -278,6 +283,9 @@ data class DeThiTT(
 
         /** Mon cua moi de trong [Duong.F_DE_THI]: truong do chi co de Tieng Anh. */
         const val MON_ANH = "Tiếng Anh"
+
+        const val LOP_8 = 8
+        const val LOP_9 = 9
 
         /**
          * Doc hai truong de thi cua hop/trangthai: [Duong.F_CAC_DE_THI] truoc, vang (hay khong
@@ -292,7 +300,10 @@ data class DeThiTT(
         fun doc(cacDeThi: Any?, deThi: Any?): List<DeThiTT>? =
             docCacDeThi(cacDeThi) ?: docDeThiCu(deThi)
 
-        /** Mang { ma, mon, ten, phamVi, tt, thieu, sao, toiDa, nopLuc, phut, doRong }, tu 1/10/2026. */
+        /**
+         * Mang { ma, mon, ten, phamVi, tt, thieu, sao, toiDa, nopLuc, phut, doRong }, tu 1/10/2026;
+         * them lop tu 30/11/2026 ([Duong.F_LOP]).
+         */
         private fun docCacDeThi(tho: Any?): List<DeThiTT>? =
             (tho as? List<*>)?.mapNotNull { x ->
                 val m = x as? Map<*, *> ?: return@mapNotNull null
@@ -309,7 +320,8 @@ data class DeThiTT(
                     toiDa = (m["toiDa"] as? Number)?.toInt() ?: -1,
                     nopLuc = (m["nopLuc"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L,
                     phut = (m["phut"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
-                    doRong = (m["doRong"] as? Number)?.toInt() ?: -1
+                    doRong = (m["doRong"] as? Number)?.toInt() ?: -1,
+                    lop = (m[Duong.F_LOP] as? Number)?.toInt()?.takeIf { it > 0 } ?: LOP_8
                 )
             }
 
@@ -796,7 +808,12 @@ data class CaiDat(
      * Gio di hoc cua tablet theo tung thu (14/11/2026), xem [GioDiHoc]. null la tablet ban cu, chua
      * co muc nay: man Cai dat an dong "Giờ đi học" cua tablet.
      */
-    val khoaHoc: Map<Int, NgayKhoa>? = null
+    val khoaHoc: Map<Int, NgayKhoa>? = null,
+    /**
+     * Cong tac "Mở phần lớp 9" cua tablet (30/11/2026), xem [Duong.F_MO_LOP9]. null la tablet ban cu,
+     * chua co muc nay: man Cai dat an cong tac.
+     */
+    val moLop9: Boolean? = null
 ) {
     companion object {
         fun doc(d: DocumentSnapshot?): CaiDat? {
@@ -826,7 +843,8 @@ data class CaiDat(
                         coQuyen = d.getBoolean(CaiDatPin.CO_QUYEN) ?: false
                     )
                 },
-                khoaHoc = GioDiHoc.doc(d.get(Duong.F_KHOA_HOC))
+                khoaHoc = GioDiHoc.doc(d.get(Duong.F_KHOA_HOC)),
+                moLop9 = d.getBoolean(Duong.F_MO_LOP9)
             )
         }
     }

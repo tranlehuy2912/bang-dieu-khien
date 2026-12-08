@@ -1,7 +1,9 @@
 package vn.huytl.bangdieukhien.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import vn.huytl.bangdieukhien.data.DeThiTT
 import java.util.Calendar
@@ -24,10 +26,12 @@ class HangDeThiTest {
         toiDa: Int = -1,
         nopLuc: Long = 0L,
         doRong: Int = -1,
-        lop: Int = DeThiTT.LOP_8
+        lop: Int = DeThiTT.LOP_8,
+        ten: String = "Đề $ma",
+        daDong: Boolean = false
     ) = DeThiTT(
-        ma = ma, ten = "Đề $ma", tt = tt, mon = mon, phamVi = phamVi, thieu = thieu,
-        sao = sao, toiDa = toiDa, nopLuc = nopLuc, doRong = doRong, lop = lop
+        ma = ma, ten = ten, tt = tt, mon = mon, phamVi = phamVi, thieu = thieu,
+        sao = sao, toiDa = toiDa, nopLuc = nopLuc, doRong = doRong, lop = lop, daDong = daDong
     )
 
     @Test
@@ -68,15 +72,21 @@ class HangDeThiTest {
         assertEquals("Đề thi thử", HangDeThi.tieuDe(""))
     }
 
+    /**
+     * Tu 8/12/2026 de dang mo moi de mot dong rieng tren the ([HangDeThi.cacDangMo]), dong tom tat
+     * chi con so de da lam. Truoc do dong nay chi ghi mot de dang mo, de mo them khong hien.
+     */
     @Test
-    fun tom_tat_de_dang_mo_va_so_de_da_lam() {
+    fun tom_tat_chi_con_so_de_da_lam_de_dang_mo_tach_dong_rieng() {
         val khoa = de("TCK1-1", DeThiTT.KHOA, phamVi = "Đại số tới Bài 18", thieu = "Đại số mới tới Bài 9, đề cần Bài 18")
-
-        assertEquals(
-            "Đề TGK1-2 đang làm · Đã làm 1/3 đề",
-            HangDeThi.tomTat(listOf(de("TGK1-1", DeThiTT.XONG, sao = 30, toiDa = 40), de("TGK1-2", DeThiTT.DANG), khoa))
+        val ds = listOf(
+            de("TGK1-1", DeThiTT.XONG, sao = 30, toiDa = 40), de("TGK1-2", DeThiTT.DANG),
+            de("TGK1-3", DeThiTT.SAN), de("TGK1-4", DeThiTT.MO), de("TCK1-2", DeThiTT.MO), khoa
         )
-        assertEquals("Đề TGK1-2 đang mở · Đã làm 0/2 đề", HangDeThi.tomTat(listOf(de("TGK1-2", DeThiTT.MO), khoa)))
+
+        assertEquals("Đã làm 1/6 đề", HangDeThi.tomTat(ds))
+        assertEquals("ca ba de dang mo, theo thu tu tablet gui", listOf("TGK1-2", "TGK1-4", "TCK1-2"), HangDeThi.cacDangMo(ds).map { it.ma })
+        assertEquals("Đã làm 0/2 đề", HangDeThi.tomTat(listOf(de("TGK1-2", DeThiTT.MO), khoa)))
         // Con de mo duoc, hay da lam mot de: van dem so de nhu truoc, khong noi "Mở khi".
         assertEquals("Đã làm 0/2 đề", HangDeThi.tomTat(listOf(de("TGK1-2", DeThiTT.SAN), khoa)))
         assertEquals(
@@ -143,31 +153,100 @@ class HangDeThiTest {
     }
 
     @Test
-    fun chu_tinh_trang_tung_loai() {
-        assertEquals(
-            "Đề TGK1-2 · chưa tới phạm vi: Hình học mới tới Bài 12, đề cần Bài 14",
-            HangDeThi.dong(de("TGK1-2", DeThiTT.KHOA, phamVi = "Đại số tới Bài 9, Hình học tới Bài 14", thieu = "Hình học mới tới Bài 12, đề cần Bài 14"), con)
-        )
-        assertEquals(
-            "Đề GK1-1 · chưa tới phạm vi (tới Unit 3)",
-            HangDeThi.dong(de("GK1-1", DeThiTT.KHOA, phamVi = "tới Unit 3"), con)
-        )
-        assertEquals("Đề X · chưa tới phạm vi", HangDeThi.dong(de("X", DeThiTT.KHOA), con))
-        assertEquals("Đề GK1-2 · mở được, chưa mở", HangDeThi.dong(de("GK1-2", DeThiTT.SAN), con))
-        assertEquals("Đề GK1-3 · đang mở, Lê Hòa chưa bắt đầu", HangDeThi.dong(de("GK1-3", DeThiTT.MO), con))
-        assertEquals("Đề GK1-4 · đang làm", HangDeThi.dong(de("GK1-4", DeThiTT.DANG), con))
-        // Tinh trang la thi hien nguyen ten loai, khong de dong trong.
-        assertEquals("Đề GK1-5 · het", HangDeThi.dong(de("GK1-5", "HET"), con))
+    fun nhan_tinh_trang_tung_loai() {
+        assertEquals("Chưa tới", HangDeThi.nhan(de("A", DeThiTT.KHOA)))
+        assertEquals("Mở được", HangDeThi.nhan(de("A", DeThiTT.SAN)))
+        assertEquals("Đang mở", HangDeThi.nhan(de("A", DeThiTT.MO)))
+        assertEquals("Đang làm", HangDeThi.nhan(de("A", DeThiTT.DANG)))
+        assertEquals("Đã làm 41/55 ★", HangDeThi.nhan(de("A", DeThiTT.XONG, sao = 41, toiDa = 55)))
+        assertEquals("Đã làm", HangDeThi.nhan(de("A", DeThiTT.XONG)))
+        // Tinh trang la thi hien nguyen ten loai, khong de nhan trong.
+        assertEquals("Het", HangDeThi.nhan(de("A", "HET")))
     }
 
     @Test
-    fun da_lam_ghi_ngay_nop_va_so_sao_thieu_ngay_thi_bo_ngay() {
+    fun dong_phu_noi_phan_thieu_ngay_nop_va_de_da_dong() {
         // Lay ms theo gio may chay test, de ngay in ra khong phu thuoc mui gio.
         val luc = Calendar.getInstance().apply { set(2026, Calendar.SEPTEMBER, 28, 20, 15, 0) }.timeInMillis
 
-        assertEquals("đã làm 28/09, 41/55 ★", HangDeThi.tinhTrang(de("GK1-1", DeThiTT.XONG, sao = 41, toiDa = 55, nopLuc = luc), con))
-        assertEquals("đã làm 41/55 ★", HangDeThi.tinhTrang(de("GK1-1", DeThiTT.XONG, sao = 41, toiDa = 55), con))
-        assertEquals("đã làm 28/09", HangDeThi.tinhTrang(de("GK1-1", DeThiTT.XONG, nopLuc = luc), con))
+        assertEquals("thiếu Bài 15–17", HangDeThi.dongPhu(de("A", DeThiTT.KHOA, phamVi = "Bài 1–17", thieu = "thiếu Bài 15–17"), con))
+        assertEquals("tablet ban cu: noi theo pham vi", "cần học tới Unit 3", HangDeThi.dongPhu(de("A", DeThiTT.KHOA, phamVi = "tới Unit 3"), con))
+        assertEquals("", HangDeThi.dongPhu(de("A", DeThiTT.KHOA), con))
+        assertEquals("nộp 28/09", HangDeThi.dongPhu(de("A", DeThiTT.XONG, sao = 41, toiDa = 55, nopLuc = luc), con))
+        assertEquals("", HangDeThi.dongPhu(de("A", DeThiTT.XONG, sao = 41, toiDa = 55), con))
+        assertEquals("Lê Hòa chưa bắt đầu", HangDeThi.dongPhu(de("A", DeThiTT.MO), con))
+        assertEquals("", HangDeThi.dongPhu(de("A", DeThiTT.DANG), con))
+        assertEquals(
+            "Ba Huy đã đóng, tablet không tự mở lại",
+            HangDeThi.dongPhu(de("A", DeThiTT.SAN, daDong = true), con)
+        )
+        assertEquals(
+            "thiếu Bài 15–17, Ba Huy đã đóng, tablet không tự mở lại",
+            HangDeThi.dongPhu(de("A", DeThiTT.KHOA, thieu = "thiếu Bài 15–17", daDong = true), con)
+        )
+    }
+
+    /** Hop "Xem đề" chia theo ky doc tu ma de (8/12/2026), thu tu ky trong nam hoc. */
+    @Test
+    fun nhom_theo_ky_doc_tu_ma_de() {
+        val ds = listOf(
+            de("TV10-1", DeThiTT.KHOA, lop = DeThiTT.LOP_9),
+            de("TCK1-1", DeThiTT.SAN),
+            de("TGK1-1", DeThiTT.XONG, sao = 20, toiDa = 30),
+            de("TCK1-DC1", DeThiTT.KHOA),
+            de("T9GK1-KS1", DeThiTT.KHOA),
+            de("GK2-3", DeThiTT.KHOA, mon = "Tiếng Anh"),
+            de("TCK2-1", DeThiTT.KHOA),
+            de("LA-1", DeThiTT.SAN)
+        )
+        val nhom = HangDeThi.nhomTheoKy(ds)
+        assertEquals(listOf("Giữa kỳ I", "Cuối kỳ I", "Giữa kỳ II", "Cuối kỳ II", "Vào lớp 10", "Đề khác"), nhom.map { it.ten })
+        assertEquals("de khao sat nam trong giua ky I", listOf("TGK1-1", "T9GK1-KS1"), nhom[0].cac.map { it.ma })
+        assertEquals("de cuong nam trong ky cua ma, giu thu tu gui", listOf("TCK1-1", "TCK1-DC1"), nhom[1].cac.map { it.ma })
+        assertEquals("ma khong doc ra ky khong bi mat", listOf("LA-1"), nhom[5].cac.map { it.ma })
+        assertEquals(ds.size, nhom.sumOf { it.cac.size })
+
+        assertEquals(listOf("Giữa kỳ I"), HangDeThi.nhomTheoKy(listOf(de("TGK1-1", DeThiTT.SAN))).map { it.ten })
+    }
+
+    @Test
+    fun nhom_con_de_mo_duoc_thi_mo_san_dem_so_de_da_lam() {
+        fun n(vararg cac: DeThiTT) = HangDeThi.Nhom("GK1", "Giữa kỳ I", cac.toList())
+        assertTrue(HangDeThi.moSan(n(de("A", DeThiTT.XONG, sao = 1, toiDa = 2), de("B", DeThiTT.SAN))))
+        assertTrue(HangDeThi.moSan(n(de("A", DeThiTT.KHOA), de("B", DeThiTT.MO))))
+        assertTrue(HangDeThi.moSan(n(de("A", DeThiTT.DANG))))
+        assertFalse("toan de chua toi thi thu gon", HangDeThi.moSan(n(de("A", DeThiTT.KHOA), de("B", DeThiTT.KHOA))))
+        assertFalse("lam het roi thi thu gon", HangDeThi.moSan(n(de("A", DeThiTT.XONG, sao = 1, toiDa = 2))))
+
+        assertEquals("đã làm 1/3", HangDeThi.demNhom(n(de("A", DeThiTT.XONG, sao = 1, toiDa = 2), de("B", DeThiTT.SAN), de("C", DeThiTT.KHOA))))
+        assertEquals("đã làm 0/2, chưa tới phạm vi", HangDeThi.demNhom(n(de("A", DeThiTT.KHOA), de("B", DeThiTT.KHOA))))
+    }
+
+    /** Ten de that trong app (assets/nganhang/dethi*.json), rut gon trong nhom ky. */
+    @Test
+    fun ten_trong_nhom_bo_phan_ky_da_ghi_o_ten_nhom() {
+        fun ten(t: String) = HangDeThi.tenTrongNhom(de("X", DeThiTT.SAN, ten = t))
+        assertEquals("Số 4", ten("Đề giữa kì 1 số 4"))
+        assertEquals("Số 10", ten("Đề cuối kì 2 số 10"))
+        assertEquals("Đề cương: Đại số", ten("Đề cương học kì 1: Đại số"))
+        assertEquals("Đề cương: Unit 1–2", ten("Đề cương học kì 1: Unit 1–2"))
+        assertEquals("Khảo sát đầu năm, THCS – THPT Newton (Hà Nội)", ten("Đề khảo sát đầu năm, THCS – THPT Newton (Hà Nội)"))
+        assertEquals("Minh hoạ năm 2025", ten("Đề minh hoạ vào 10 năm 2025"))
+        assertEquals("Đề thi năm 2026", ten("Đề vào 10 năm 2026"))
+        assertEquals("Tham khảo năm 2026, cụm 1 đề 1", ten("Đề tham khảo vào 10 năm 2026, cụm 1 đề 1"))
+        assertEquals("ten khong theo khuon thi giu nguyen", "Đề luyện số 1", ten("Đề luyện số 1"))
+    }
+
+    @Test
+    fun chi_hoi_dong_de_con_chua_bat_dau() {
+        assertEquals(
+            "Lê Hòa chưa bắt đầu đề này. Đóng thì đề biến khỏi trang Luyện tập của Lê Hòa, " +
+                "và tablet không tự mở lại đề này nữa. Muốn mở lại thì bấm vào đề ở đây.",
+            HangDeThi.hoiDong(de("A", DeThiTT.MO), con)
+        )
+        assertNull("con dang lam thi khong dong", HangDeThi.hoiDong(de("A", DeThiTT.DANG), con))
+        assertNull(HangDeThi.hoiDong(de("A", DeThiTT.SAN), con))
+        assertNull(HangDeThi.hoiDong(de("A", DeThiTT.XONG), con))
     }
 
     @Test

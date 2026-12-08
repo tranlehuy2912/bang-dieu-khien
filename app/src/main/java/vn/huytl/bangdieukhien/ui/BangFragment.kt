@@ -36,6 +36,7 @@ import vn.huytl.bangdieukhien.data.TinhTrangLaptop
 import vn.huytl.bangdieukhien.data.NhacBaiBuoi
 import vn.huytl.bangdieukhien.databinding.FragmentBangBinding
 import vn.huytl.bangdieukhien.databinding.ItemDeThiBinding
+import vn.huytl.bangdieukhien.databinding.ItemDeThiMoBinding
 
 /**
  * Tab Gio choi, man chinh: liec mot cai la biet tablet dang the nao, va bam duoc ngay.
@@ -941,6 +942,15 @@ class BangFragment : Fragment() {
         cac.forEach { m ->
             val h = cacHangDeThi[m.khoa] ?: return@forEach
             h.tieuDeDeThi.text = m.tenHang
+            // Moi de dang mo mot dong kem nhan mau (8/12/2026). Dung lai moi lan ve: vai view nho,
+            // va danh sach de dang mo doi theo tablet.
+            h.cacDeMo.removeAllViews()
+            HangDeThi.cacDangMo(m.cac).forEach { d ->
+                val r = ItemDeThiMoBinding.inflate(layoutInflater, h.cacDeMo, false)
+                HopDeThi.datNhan(r.nhanTT, d)
+                r.tenDeMo.text = d.ten
+                h.cacDeMo.addView(r.root)
+            }
             h.chuDeThi.text = HangDeThi.tomTat(m.cac)
             h.khoiDeThi.alpha = doDam
             h.nutXemDe.isEnabled = true
@@ -948,23 +958,39 @@ class BangFragment : Fragment() {
     }
 
     /**
-     * Danh sach de cua mot mon, moi de mot dong kem tinh trang tablet bao ve; chon mot de thi
-     * hoi lai roi gui lenh [Lenh.MO_DE_THI].
-     *
-     * De dang mo thi khong gui gi. Moi de con lai deu hoi lai mot cau truoc khi gui, xem
-     * [HangDeThi.hoiLai]: tablet mo ca de lop chua hoc toi, nen Ba Huy nen biet minh dang mo mot
-     * de con chua hoc toi (de can toi dau, lop con thieu phan nao), hay mot de con da lam roi.
+     * Hop "Xem đề" cua mot mon: de dang mo o tren, roi tung ky, moi de mot nhan mau (8/12/2026,
+     * xem [HopDeThi]). Bam mot de thi tuy tinh trang:
+     *  - de dang mo ma con chua bat dau: hoi dong de, gui [Lenh.DONG_DE_THI] ([hoiDongDeThi]);
+     *  - de con dang lam: chi noi la khong dong duoc (Ba Huy chot khong bo phan con dang lam);
+     *  - de con lai: hoi lai mot cau roi gui [Lenh.MO_DE_THI], xem [HangDeThi.hoiLai]: tablet mo ca
+     *    de lop chua hoc toi, nen Ba Huy nen biet minh dang mo mot de con chua hoc toi (de can toi
+     *    dau, lop con thieu phan nao), hay mot de con da lam roi.
      */
     private fun hoiMoDeThi(mon: String, lop: Int) {
         val tatCa = moiNhat?.deThi.orEmpty()
         val ds = tatCa.filter { it.mon == mon && it.lop == lop }
         if (ds.isEmpty()) return
         val con = getString(R.string.child_name)
-        val dong = ds.map { HangDeThi.dong(it, con) }.toTypedArray()
         val ghiLop = tatCa.any { it.lop != DeThiTT.LOP_8 }
+        HopDeThi.hien(requireContext(), HangDeThi.tieuDe(mon, if (ghiLop) lop else null), ds, con) { d ->
+            when (d.tt) {
+                DeThiTT.MO -> hoiDongDeThi(d)
+                DeThiTT.DANG -> Dinh.noi(requireContext(), "$con đang làm ${d.ten}, không đóng được.")
+                else -> xacNhanMoDeThi(d)
+            }
+        }
+    }
+
+    /**
+     * Hoi lai roi gui [Lenh.DONG_DE_THI] (8/12/2026). Tablet xet lai luc nhan lenh: con vua bam
+     * Bat dau trong luc lenh tren duong thi tablet khong dong va tra loi la con dang lam.
+     */
+    private fun hoiDongDeThi(d: DeThiTT) {
+        val noi = HangDeThi.hoiDong(d, getString(R.string.child_name)) ?: return
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle(HangDeThi.tieuDe(mon, if (ghiLop) lop else null))
-            .setItems(dong) { _, i -> xacNhanMoDeThi(ds[i]) }
+            .setTitle("Đóng ${d.ten}?")
+            .setMessage(noi)
+            .setPositiveButton("Đóng đề") { _, _ -> gui(Lenh.DONG_DE_THI, chu = d.ma) }
             .setNegativeButton(R.string.huy, null)
             .show()
     }

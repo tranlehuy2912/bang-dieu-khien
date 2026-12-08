@@ -6,7 +6,10 @@
      Chep dung kieu hang de thi Tieng Anh ve san truoc ngay do (cung kieu hang Quy gio choi ngay
      tren): Chu.Nho cho tieu de, chu ink 15sp cho dong tom tat, nut Nut.Phien le 16dp. Them le
      phai 8dp cho khoi chu: dong tom tat gio co khi dai ("Mo khi Dai so toi Bai 9, Hinh hoc toi
-     Bai 14") va xuong dong, khong cho chu cham vien nut. -->
+     Bai 14") va xuong dong, khong cho chu cham vien nut.
+
+     Tu 8/12/2026 giua tieu de va dong tom tat co cacDeMo: moi de dang mo mot dong, dong tom tat
+     chi con "Đã làm n/N đề" hay "Mở khi ...". -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -28,6 +31,14 @@
             style="@style/Chu.Nho"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
+
+        <!-- Moi de dang mo tren tablet mot dong kem nhan mau (8/12/2026, item_de_thi_mo).
+             Truoc do dong tom tat chi ghi mot de dang mo. -->
+        <LinearLayout
+            android:id="@+id/cacDeMo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
 
         <TextView
             android:id="@+id/chuDeThi"

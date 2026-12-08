@@ -9,6 +9,8 @@
 
     <color name="ok">#1FA347</color>
     <color name="ok_soft">#DDF7E3</color>
+    <!-- Chu xanh la dam tren nen ok_soft: nhan "Đã làm" cua de thi thu (8/12/2026). -->
+    <color name="ok_ink">#167A35</color>
 
     <color name="wait">#FFB300</color>
     <color name="wait_soft">#FFF3CC</color>
@@ -27,6 +29,9 @@
     <color name="surface">#FFFFFF</color>
     <color name="canvas">#DDF2FF</color>
     <color name="line">#E2E9F6</color>
+    <!-- Hop "Xem đề" cua de thi thu (8/12/2026): nen hang ten ky, vien nhan "Mở được". -->
+    <color name="nen_nhom">#F6F8FD</color>
+    <color name="vien_san">#B9CBEA</color>
     <!-- Hai khuc cua thanh ngay (ThanhNgay), cung mau ben tablet. Ba Huy chot ba mau co dinh
          ngay 1/10/2026: trang (nen) la tong co the co, xam nhat la phut da kiem ma chua choi,
          xanh duong la phut da choi. Khong doi theo trang thai cong. -->

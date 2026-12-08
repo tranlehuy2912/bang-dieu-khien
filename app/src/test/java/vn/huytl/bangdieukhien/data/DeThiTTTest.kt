@@ -134,4 +134,13 @@ class DeThiTTTest {
         assertEquals(DeThiTT.LOP_9, ds[1].lop)
         assertEquals(DeThiTT.LOP_8, DeThiTT.doc(null, listOf(deAnhCu))!!.single().lop)
     }
+
+    /** Truong daDong (8/12/2026): Ba Huy da dong de; vang (tablet ban cu) hay khac true la chua dong. */
+    @Test
+    fun doc_de_da_dong_vang_la_chua_dong() {
+        val daDong = mapOf("ma" to "TGK1-7", "mon" to "Toán", "ten" to "Đề giữa kì 1 số 7", "tt" to "SAN", Duong.F_DA_DONG to true)
+        val laChu = mapOf("ma" to "TGK1-8", "mon" to "Toán", "ten" to "Đề giữa kì 1 số 8", "tt" to "SAN", Duong.F_DA_DONG to "true")
+        val ds = DeThiTT.doc(listOf(deToan, daDong, laChu), null)!!
+        assertEquals(listOf(false, true, false), ds.map { it.daDong })
+    }
 }

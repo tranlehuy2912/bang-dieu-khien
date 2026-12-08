@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Noi dung hop "Xem đề" cua mot hang de thi thu (8/12/2026, phuong an A): HopDeThi do cac hang
+     vao khungDe. Cuon duoc vi Toan 9 co hon mot tram de. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/khungDe"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="4dp" />
+</ScrollView>

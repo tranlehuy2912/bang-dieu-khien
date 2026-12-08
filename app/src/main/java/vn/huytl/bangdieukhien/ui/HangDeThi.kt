@@ -21,6 +21,14 @@ import java.util.Locale
  *
  * Tach khoi BangFragment de test duoc thu tu va cau chu ma khong can man hinh, y nhu [GioRieng].
  *
+ * GOM THEO KY VA DONG DE (8/12/2026, Ba Huy chon phuong an A trong ban ve so sanh). Truoc ngay do
+ * dong tom tat chi ghi mot de dang mo ([firstOrNull]), Ba Huy mo them hai de nua thi the van chi
+ * hien mot; hop "Xem đề" la mot danh sach tron (Toan 8 co 39 dong, Toan 9 co 127 dong), cung mot
+ * kieu chu, tinh trang nam cuoi dong dai. Nay the ghi moi de dang mo, moi de mot dong kem nhan
+ * mau ([cacDangMo], [nhan]); hop dua de dang mo len dau, chia theo ky ([nhomTheoKy]: giua ky I,
+ * cuoi ky I, giua ky II, cuoi ky II, vao lop 10) doc tu ma de, ky khong con de mo duoc thi thu
+ * gon ([moSan]). Bam de dang mo ma con chua bat dau thi hoi dong de ([hoiDong], lenh DONGDETHI).
+ *
  * LOP 9 (30/11/2026, Ba Huy chot). Tablet mo phan lop 9 thi gui ca de lop 9 (truong lop cua tung de,
  * [DeThiTT.lop]). Luc do moi mon moi lop mot hang, hang lop 9 truoc vi la lop dang hoc, va tieu de
  * ghi ro lop ("Đề thi thử Toán 9", "Đề thi thử Toán 8"). Chua co de lop 9 nao thi hang va tieu de
@@ -83,8 +91,9 @@ object HangDeThi {
     }
 
     /**
-     * Dong chu duoi tieu de hang: "Đề giữa kì 1 số 2 đang làm · Đã làm 1/4 đề", giong hang Tieng
-     * Anh truoc 1/10/2026.
+     * Dong chu cuoi hang: "Đã làm 1/4 đề". Tu 8/12/2026 de dang mo khong nam o dong nay nua ma
+     * moi de mot dong rieng phia tren ([cacDangMo]): truoc do dong nay ghi "Đề giữa kì 1 số 2 đang
+     * làm · Đã làm 1/4 đề", chi mot de, nen de mo them khong hien.
      *
      * Chua de nao mo duoc va chua lam de nao (moi de deu KHOA) thi "Đã làm 0/4 đề" khong noi
      * duoc gi, nen dong nay noi de hep nhat se mo khi nao, bang dung chu pham vi tablet gui:
@@ -102,40 +111,112 @@ object HangDeThi {
                 ?.phamVi?.takeIf { it.isNotBlank() }
                 ?.let { return "Mở khi lớp học $it" }
         }
-        return listOfNotNull(
-            mo?.let { "${it.ten} " + if (it.tt == DeThiTT.DANG) "đang làm" else "đang mở" },
-            "Đã làm $daLam/${cac.size} đề"
-        ).joinToString(" · ")
+        return "Đã làm $daLam/${cac.size} đề"
     }
 
-    /** Mot dong trong danh sach "Xem đề": "Đề giữa kì 1 số 2 · đang làm". */
-    fun dong(d: DeThiTT, con: String): String = "${d.ten} · ${tinhTrang(d, con)}"
+    /** Cac de dang mo tren tablet (chua bat dau hay dang lam), theo thu tu tablet gui. */
+    fun cacDangMo(cac: List<DeThiTT>): List<DeThiTT> =
+        cac.filter { it.tt == DeThiTT.MO || it.tt == DeThiTT.DANG }
 
     /**
-     * Tinh trang mot de, viet thuong vi dung sau ten de. [con] la ten con (R.string.child_name).
-     *
-     * De chua toi pham vi ghi nguyen chu phan thieu tablet gui, de Ba Huy thay ngay phai cho lop
-     * hoc toi dau. Tablet ban cu khong gui phan thieu, luc do ghi pham vi trong ngoac. De da lam
-     * ghi ngay nop va so sao lan gan nhat; thieu ngay (tablet ban cu) thi bo ngay.
-     *
-     * Tinh trang la (tablet ban moi hon them loai) thi hien nguyen ten loai, y nhu [Dinh.lenh],
-     * con hon mot dong trong.
+     * Nhan mau cua mot de: "Đang làm", "Đang mở", "Mở được", "Chưa tới", "Đã làm 41/55 ★". Mau do
+     * [HopDeThi.datNhan] dat theo [DeThiTT.tt]. Tinh trang la (tablet ban moi hon them loai) thi
+     * hien nguyen ten loai, y nhu [Dinh.lenh], con hon mot nhan trong.
      */
-    fun tinhTrang(d: DeThiTT, con: String): String = when (d.tt) {
-        DeThiTT.KHOA -> when {
-            d.thieu.isNotBlank() -> "chưa tới phạm vi: ${d.thieu}"
-            d.phamVi.isNotBlank() -> "chưa tới phạm vi (${d.phamVi})"
-            else -> "chưa tới phạm vi"
-        }
-        DeThiTT.SAN -> "mở được, chưa mở"
-        DeThiTT.MO -> "đang mở, $con chưa bắt đầu"
-        DeThiTT.DANG -> "đang làm"
-        DeThiTT.XONG -> listOfNotNull(
-            d.nopLuc.takeIf { it > 0L }?.let { ngay(it) },
-            if (d.daNop) "${d.sao}/${d.toiDa} ★" else null
-        ).joinToString(", ").let { if (it.isEmpty()) "đã làm" else "đã làm $it" }
-        else -> d.tt.lowercase(VN).ifEmpty { "chưa rõ tình trạng" }
+    fun nhan(d: DeThiTT): String = when (d.tt) {
+        DeThiTT.KHOA -> "Chưa tới"
+        DeThiTT.SAN -> "Mở được"
+        DeThiTT.MO -> "Đang mở"
+        DeThiTT.DANG -> "Đang làm"
+        DeThiTT.XONG -> if (d.daNop) "Đã làm ${d.sao}/${d.toiDa} ★" else "Đã làm"
+        else -> d.tt.lowercase(VN).replaceFirstChar { it.titlecase(VN) }.ifEmpty { "Chưa rõ" }
     }
+
+    /**
+     * Dong chu nho duoi ten de trong hop, rong khi khong co gi them: phan lop con thieu (de chua
+     * toi pham vi), ngay nop (de da lam), con chua bat dau (de dang mo), va de Ba Huy da dong.
+     *
+     * Phan thieu ghi nguyen chu tablet gui ("thiếu Bài 15–17"), de Ba Huy thay ngay phai cho lop
+     * hoc toi dau. Tablet ban cu khong gui phan thieu, luc do ghi pham vi.
+     */
+    fun dongPhu(d: DeThiTT, con: String): String = listOfNotNull(
+        when (d.tt) {
+            DeThiTT.KHOA -> d.thieu.ifBlank { d.phamVi.takeIf { it.isNotBlank() }?.let { "cần ${canHoc(it)}" }.orEmpty() }
+            DeThiTT.MO -> "$con chưa bắt đầu"
+            DeThiTT.XONG -> d.nopLuc.takeIf { it > 0L }?.let { "nộp ${ngay(it)}" }
+            else -> null
+        }?.takeIf { it.isNotBlank() },
+        if (d.daDong) "Ba Huy đã đóng, tablet không tự mở lại" else null
+    ).joinToString(", ")
+
+    /** Mot nhom de trong hop "Xem đề": mot ky, hay "Đề khác" cho de khong doc ra ky. */
+    data class Nhom(val ky: String, val ten: String, val cac: List<DeThiTT>)
+
+    /**
+     * Ky doc tu ma de, giong DeThi.kyCuaMa ben tablet: "TGK1-2" ra "GK1", "T9CK2-DC1" ra "CK2",
+     * "TV10-5" ra "V10". De cuong va de khao sat nam trong ky cua ma.
+     */
+    private val KY = Regex("""(GK|CK)[12]|V10""")
+    private val CAC_KY = listOf(
+        "GK1" to "Giữa kỳ I", "CK1" to "Cuối kỳ I", "GK2" to "Giữa kỳ II", "CK2" to "Cuối kỳ II",
+        "V10" to "Vào lớp 10"
+    )
+
+    /**
+     * Chia de cua mot hang theo ky, thu tu ky trong nam hoc; trong mot ky giu thu tu tablet gui.
+     * Ma khong doc ra ky (tablet ban moi hon them loai de) thi vao nhom "Đề khác" o cuoi, khong
+     * de mat de nao. Ky khong co de thi khong co nhom.
+     */
+    fun nhomTheoKy(cac: List<DeThiTT>): List<Nhom> {
+        val theoKy = cac.groupBy { KY.find(it.ma)?.value.orEmpty() }
+        val biet = CAC_KY.mapNotNull { (k, ten) -> theoKy[k]?.let { Nhom(k, ten, it) } }
+        val khac = cac.filter { d -> CAC_KY.none { it.first == KY.find(d.ma)?.value } }
+        return if (khac.isEmpty()) biet else biet + Nhom("", "Đề khác", khac)
+    }
+
+    /**
+     * Nhom mo san khi vua mo hop: co de mo duoc, dang mo hay dang lam. Nhom toan de chua toi pham
+     * vi hay da lam het thi thu gon, Ba Huy bam ten nhom de xem.
+     */
+    fun moSan(n: Nhom): Boolean =
+        n.cac.any { it.tt == DeThiTT.SAN || it.tt == DeThiTT.MO || it.tt == DeThiTT.DANG }
+
+    /** Chu ben phai ten nhom: "đã làm 4/8", them ", chưa tới phạm vi" khi ca nhom chua toi. */
+    fun demNhom(n: Nhom): String {
+        val lam = n.cac.count { it.daNop || it.tt == DeThiTT.XONG }
+        val chuaToi = n.cac.all { it.tt == DeThiTT.KHOA }
+        return "đã làm $lam/${n.cac.size}" + if (chuaToi) ", chưa tới phạm vi" else ""
+    }
+
+    /**
+     * Ten de trong nhom ky, bo phan nhom da noi: "Đề giữa kì 1 số 4" ra "Số 4", "Đề cương học kì 1:
+     * Đại số" ra "Đề cương: Đại số", "Đề tham khảo vào 10 năm 2026, cụm 1 đề 1" ra "Tham khảo năm
+     * 2026, cụm 1 đề 1", "Đề vào 10 năm 2025" ra "Đề thi năm 2025". Ten khong theo khuon nao thi giu
+     * nguyen. Phan "Đang mở trên tablet" va the dung ten day du, vi o do khong co ten ky dung tren.
+     */
+    fun tenTrongNhom(d: DeThiTT): String {
+        val t = d.ten.trim()
+        SO_TRONG_KY.matchEntire(t)?.let { return it.groupValues[2].replaceFirstChar { c -> c.titlecase(VN) } }
+        DE_CUONG.matchEntire(t)?.let { return "Đề cương: ${it.groupValues[1]}" }
+        if (t.startsWith("Đề khảo sát")) return t.removePrefix("Đề ").replaceFirstChar { it.titlecase(VN) }
+        if ("vào 10 " in t) {
+            val gon = t.removePrefix("Đề ").replace("vào 10 ", "")
+            return if (gon.startsWith("năm ")) "Đề thi $gon" else gon.replaceFirstChar { it.titlecase(VN) }
+        }
+        return t
+    }
+
+    private val SO_TRONG_KY = Regex("""Đề (giữa|cuối) kì \d+ (số .+)""")
+    private val DE_CUONG = Regex("""Đề cương học kì \d+: (.+)""")
+
+    /**
+     * Cau hoi truoc khi dong mot de dang mo (8/12/2026). null khi khong dong duoc: chi de con chua
+     * bam Bat dau ([DeThiTT.MO]) moi dong, Ba Huy chot khong bo phan con dang lam do.
+     */
+    fun hoiDong(d: DeThiTT, con: String): String? =
+        if (d.tt != DeThiTT.MO) null
+        else "$con chưa bắt đầu đề này. Đóng thì đề biến khỏi trang Luyện tập của $con, " +
+            "và tablet không tự mở lại đề này nữa. Muốn mở lại thì bấm vào đề ở đây."
 
     /**
      * Cau hoi lai truoc khi gui lenh mo [d]. null khi de dang mo: khong co gi de gui,

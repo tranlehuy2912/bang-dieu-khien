@@ -270,7 +270,12 @@ data class DeThiTT(
      * Lop cua de (30/11/2026, Ba Huy chot mo phan lop 9), doc tu [Duong.F_LOP]. Tablet chi gui de lop
      * 9 khi da mo phan lop 9. Vang (tablet ban cu) la lop 8.
      */
-    val lop: Int = LOP_8
+    val lop: Int = LOP_8,
+    /**
+     * Ba Huy da dong de nay bang [Lenh.DONG_DE_THI] (8/12/2026), doc tu [Duong.F_DA_DONG]: tablet
+     * khong tu mo lai de do, cho toi khi co nguoi mo tay. Vang (tablet ban cu) la false.
+     */
+    val daDong: Boolean = false
 ) {
     val daNop: Boolean get() = sao >= 0 && toiDa > 0
 
@@ -302,7 +307,7 @@ data class DeThiTT(
 
         /**
          * Mang { ma, mon, ten, phamVi, tt, thieu, sao, toiDa, nopLuc, phut, doRong }, tu 1/10/2026;
-         * them lop tu 30/11/2026 ([Duong.F_LOP]).
+         * them lop tu 30/11/2026 ([Duong.F_LOP]), daDong tu 8/12/2026 ([Duong.F_DA_DONG]).
          */
         private fun docCacDeThi(tho: Any?): List<DeThiTT>? =
             (tho as? List<*>)?.mapNotNull { x ->
@@ -321,7 +326,8 @@ data class DeThiTT(
                     nopLuc = (m["nopLuc"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L,
                     phut = (m["phut"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
                     doRong = (m["doRong"] as? Number)?.toInt() ?: -1,
-                    lop = (m[Duong.F_LOP] as? Number)?.toInt()?.takeIf { it > 0 } ?: LOP_8
+                    lop = (m[Duong.F_LOP] as? Number)?.toInt()?.takeIf { it > 0 } ?: LOP_8,
+                    daDong = m[Duong.F_DA_DONG] == true
                 )
             }
 

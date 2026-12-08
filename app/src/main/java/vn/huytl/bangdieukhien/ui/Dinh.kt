@@ -113,6 +113,7 @@ object Dinh {
         Lenh.BO_SUA -> "bỏ câu khỏi danh sách cần sửa"
         Lenh.MO_DE_THI -> "mở đề thi thử"
         Lenh.DONG_DE_THI -> "đóng đề thi thử"
+        Lenh.MO_CAC_DE_THI -> "mở đề thi thử"
         Lenh.NGHI_HOC -> "đổi ngày nghỉ học"
         else -> l.kieu.lowercase(VN)
     }

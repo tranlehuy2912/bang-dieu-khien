@@ -249,34 +249,67 @@ class HangDeThiTest {
         assertNull(HangDeThi.hoiDong(de("A", DeThiTT.XONG), con))
     }
 
+    /** Mo nhieu de mot lan (8/12/2026): de nao co o tich trong hop "Xem đề". */
     @Test
-    fun hoi_lai_de_chua_toi_pham_vi_noi_ro_pham_vi_va_phan_thieu() {
+    fun chi_tich_duoc_de_khong_dang_mo_va_khong_nop_hom_nay() {
+        val bayGio = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 8, 21, 0, 0) }.timeInMillis
+        val sangNay = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 8, 7, 0, 0) }.timeInMillis
+        val homQua = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 7, 23, 50, 0) }.timeInMillis
+
+        assertTrue(HangDeThi.chonDuoc(de("A", DeThiTT.SAN), bayGio))
+        assertTrue("chua toi pham vi van tich duoc", HangDeThi.chonDuoc(de("A", DeThiTT.KHOA), bayGio))
+        assertTrue(HangDeThi.chonDuoc(de("A", DeThiTT.XONG, sao = 1, toiDa = 2, nopLuc = homQua), bayGio))
+        assertFalse(HangDeThi.chonDuoc(de("A", DeThiTT.MO), bayGio))
+        assertFalse(HangDeThi.chonDuoc(de("A", DeThiTT.DANG), bayGio))
+        assertFalse("nop hom nay thi tablet khong mo lai", HangDeThi.chonDuoc(de("A", DeThiTT.XONG, sao = 1, toiDa = 2, nopLuc = sangNay), bayGio))
         assertEquals(
-            "Đề này chưa tới phạm vi (Hình học mới tới Bài 12, đề cần Bài 14). Vẫn mở cho Lê Hòa?",
-            HangDeThi.hoiLai(
-                de("TGK1-2", DeThiTT.KHOA, phamVi = "Đại số tới Bài 9, Hình học tới Bài 14", thieu = "Hình học mới tới Bài 12, đề cần Bài 14"),
-                con
-            )
+            "nộp hôm nay, từ mai mới làm lại được",
+            HangDeThi.dongPhu(de("A", DeThiTT.XONG, sao = 1, toiDa = 2, nopLuc = sangNay), con, bayGio)
         )
-        // Tablet ban cu: chi co pham vi.
-        assertEquals(
-            "Đề này cần học tới Unit 3, lớp chưa học tới đó. Vẫn mở cho Lê Hòa?",
-            HangDeThi.hoiLai(de("GK1-1", DeThiTT.KHOA, phamVi = "tới Unit 3"), con)
-        )
+        assertEquals("nộp 07/12", HangDeThi.dongPhu(de("A", DeThiTT.XONG, sao = 1, toiDa = 2, nopLuc = homQua), con, bayGio))
     }
 
     @Test
-    fun hoi_lai_de_dang_mo_thi_khong_hoi_de_da_lam_nhac_diem() {
-        assertNull(HangDeThi.hoiLai(de("GK1-1", DeThiTT.MO), con))
-        assertNull(HangDeThi.hoiLai(de("GK1-1", DeThiTT.DANG), con))
-        assertEquals(
-            "Lê Hòa đã làm đề này (41/55 ★). Làm lại chỉ cộng phần sao hơn lần trước. Vẫn mở?",
-            HangDeThi.hoiLai(de("GK1-1", DeThiTT.XONG, sao = 41, toiDa = 55), con)
+    fun dem_nhom_ghi_so_de_dang_chon() {
+        val n = HangDeThi.Nhom("CK1", "Cuối kỳ I", listOf(de("A", DeThiTT.KHOA), de("B", DeThiTT.KHOA)))
+        assertEquals("đã làm 0/2, chưa tới phạm vi, chọn 2", HangDeThi.demNhom(n, 2))
+        assertEquals("đã làm 0/2, chưa tới phạm vi", HangDeThi.demNhom(n, 0))
+    }
+
+    @Test
+    fun hoi_lai_mo_nhieu_de_liet_ke_va_canh_bao() {
+        val hoi = HangDeThi.hoiMo(
+            listOf(
+                de("TGK1-6", DeThiTT.SAN, ten = "Đề giữa kì 1 số 6"),
+                de("TCK1-3", DeThiTT.KHOA, ten = "Đề cuối kì 1 số 3", thieu = "thiếu Bài 15–17"),
+                de("TCK1-4", DeThiTT.KHOA, ten = "Đề cuối kì 1 số 4", thieu = "thiếu Bài 15–17"),
+                de("TGK1-1", DeThiTT.XONG, ten = "Đề giữa kì 1 số 1", sao = 20, toiDa = 30)
+            ),
+            con
         )
+        assertEquals("Mở 4 đề cho Lê Hòa?", hoi.tieuDe)
+        assertEquals(listOf("Đề giữa kì 1 số 6", "Đề cuối kì 1 số 3", "Đề cuối kì 1 số 4", "Đề giữa kì 1 số 1"), hoi.cacTen)
         assertEquals(
-            "Mở cho Lê Hòa làm ngay. Đề nằm ở trang Luyện tập, Lê Hòa bấm Bắt đầu thì đồng hồ mới chạy.",
-            HangDeThi.hoiLai(de("GK1-2", DeThiTT.SAN), con)
+            listOf(
+                "2 đề chưa tới phạm vi: Đề cuối kì 1 số 3, Đề cuối kì 1 số 4. Tablet vẫn mở vì Ba Huy chủ động mở.",
+                "Lê Hòa đã làm Đề giữa kì 1 số 1. Làm lại chỉ cộng phần sao hơn lần trước."
+            ),
+            hoi.canhBao
         )
+        assertEquals("Đề nằm ở trang Luyện tập, Lê Hòa bấm Bắt đầu thì đồng hồ mới chạy.", hoi.ghiChu)
+    }
+
+    /** Mot de: tieu de ghi ten de, khong liet ke; de chua toi thi noi phan con thieu. */
+    @Test
+    fun hoi_lai_mo_mot_de_ghi_ten_trong_tieu_de() {
+        val khoa = HangDeThi.hoiMo(listOf(de("TCK1-3", DeThiTT.KHOA, ten = "Đề cuối kì 1 số 3", thieu = "thiếu Bài 15–17")), con)
+        assertEquals("Mở Đề cuối kì 1 số 3 cho Lê Hòa?", khoa.tieuDe)
+        assertTrue(khoa.cacTen.isEmpty())
+        assertEquals(listOf("Đề này chưa tới phạm vi (thiếu Bài 15–17). Tablet vẫn mở vì Ba Huy chủ động mở."), khoa.canhBao)
+
+        val lam = HangDeThi.hoiMo(listOf(de("TGK1-1", DeThiTT.XONG, ten = "Đề giữa kì 1 số 1", sao = 20, toiDa = 30)), con)
+        assertEquals(listOf("Lê Hòa đã làm đề này. Làm lại chỉ cộng phần sao hơn lần trước."), lam.canhBao)
+        assertTrue(HangDeThi.hoiMo(listOf(de("TGK1-2", DeThiTT.SAN)), con).canhBao.isEmpty())
     }
 
     /**

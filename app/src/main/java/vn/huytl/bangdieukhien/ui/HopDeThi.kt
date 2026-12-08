@@ -1,10 +1,13 @@
 package vn.huytl.bangdieukhien.ui
 
 import android.content.Context
+import android.content.DialogInterface
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -25,62 +28,112 @@ import vn.huytl.bangdieukhien.databinding.ItemDeThiNhomBinding
  *  - nhom "Đang mở trên tablet" o tren cung (khi co de dang mo), ten de day du;
  *  - moi ky mot nhom (thu tu va ten nhom o [HangDeThi.nhomTheoKy]), ten de rut gon ("Số 4"); nhom
  *    khong con de mo duoc thi thu gon luc mo hop, bam ten nhom de mo hay thu;
- *  - moi de mot nhan mau ben phai va mot dong chu nho (phan con thieu, ngay nop, da dong).
+ *  - moi de mot nhan mau ben phai va mot dong chu nho (phan con thieu, ngay nop, da dong);
+ *  - (8/12/2026, mo nhieu de mot lan) moi de mo duoc mot o tich ([HangDeThi.chonDuoc]), o o ten ky
+ *    chon hay bo ca ky, nut "Mở N đề" o chan hop. Bam de la tich hay bo tich; bam de dang mo thi
+ *    van hoi dong de. Bam "Mở N đề" thi hoi lai mot lan ([hoiMo]) roi moi gui lenh.
  *
  * Chu va luat nhom nam o [HangDeThi] de test khong can man hinh; o day chi dung view.
  */
 object HopDeThi {
 
     /**
-     * Mo hop cho cac de [cac] cua mot hang. Bam mot de thi dong hop roi goi [bam]: BangFragment
-     * hoi mo de hay hoi dong de tuy tinh trang.
+     * Mo hop cho cac de [cac] cua mot hang. Bam de dang mo thi dong hop roi goi [bamDeMo] (hoi dong
+     * de, hay noi con dang lam). Bam "Mở N đề" thi dong hop roi goi [moCac] voi cac de da tich, theo
+     * thu tu tablet gui.
      */
-    fun hien(context: Context, tieuDe: String, cac: List<DeThiTT>, con: String, bam: (DeThiTT) -> Unit) {
+    fun hien(
+        context: Context,
+        tieuDe: String,
+        cac: List<DeThiTT>,
+        con: String,
+        bamDeMo: (DeThiTT) -> Unit,
+        moCac: (List<DeThiTT>) -> Unit
+    ) {
         val lop = LayoutInflater.from(context)
         val hop = HopDeThiBinding.inflate(lop)
         val nhom = HangDeThi.nhomTheoKy(cac)
-        // Nhom nao dang mo, chi song trong lan mo hop nay.
+        val bayGio = System.currentTimeMillis()
+        // Nhom nao dang mo va de nao dang tich, chi song trong lan mo hop nay.
         val mo = nhom.associate { it.ky to HangDeThi.moSan(it) }.toMutableMap()
+        val chon = linkedSetOf<String>()
         var dlg: AlertDialog? = null
+        fun duoc(d: DeThiTT) = HangDeThi.chonDuoc(d, bayGio)
 
-        fun dongDe(d: DeThiTT, tenDayDu: Boolean, sau: Boolean) {
+        fun veNut() {
+            val nut = dlg?.getButton(DialogInterface.BUTTON_POSITIVE) ?: return
+            nut.isEnabled = chon.isNotEmpty()
+            nut.text = if (chon.isEmpty()) "Mở đề" else "Mở ${chon.size} đề"
+        }
+
+        lateinit var ve: () -> Unit
+
+        fun dongDe(d: DeThiTT, dau: Boolean) {
             val h = ItemDeThiDongBinding.inflate(lop, hop.khungDe, false)
-            h.tenDe.text = if (tenDayDu) d.ten else HangDeThi.tenTrongNhom(d)
-            val phu = HangDeThi.dongPhu(d, con)
+            h.tenDe.text = if (dau) d.ten else HangDeThi.tenTrongNhom(d)
+            val phu = HangDeThi.dongPhu(d, con, bayGio)
             h.phuDe.text = phu
             h.phuDe.visibility = if (phu.isEmpty()) View.GONE else View.VISIBLE
             datNhan(h.nhanTT, d)
-            // Nhom "Đang mở" khong co mui ten, nen hang cua no lui vao it hon.
-            if (!sau) h.root.setPaddingRelative(dp(context, 20), h.root.paddingTop, h.root.paddingEnd, h.root.paddingBottom)
-            h.root.setOnClickListener { dlg?.dismiss(); bam(d) }
+            when {
+                // Nhom "Đang mở" khong co o tich: bam la hoi dong de.
+                dau -> h.oTich.visibility = View.GONE
+                duoc(d) -> datO(h.oTich, if (d.ma in chon) O.TICH else O.TRONG)
+                // Giu cho trong de ten cac de thang hang.
+                else -> h.oTich.visibility = View.INVISIBLE
+            }
+            h.root.setOnClickListener {
+                when {
+                    d.tt == DeThiTT.MO || d.tt == DeThiTT.DANG -> { dlg?.dismiss(); bamDeMo(d) }
+                    duoc(d) -> {
+                        if (!chon.remove(d.ma)) chon += d.ma
+                        ve()
+                    }
+                }
+            }
             hop.khungDe.addView(h.root)
         }
 
-        fun ve() {
+        ve = {
             hop.khungDe.removeAllViews()
             val dangMo = HangDeThi.cacDangMo(cac)
             if (dangMo.isNotEmpty()) {
                 val h = ItemDeThiNhomBinding.inflate(lop, hop.khungDe, false)
                 h.root.setBackgroundColor(ContextCompat.getColor(context, R.color.brand_soft))
+                h.oTich.visibility = View.GONE
                 h.muiNhom.visibility = View.GONE
                 h.tenNhom.text = "Đang mở trên tablet"
                 h.demNhom.text = "${dangMo.size} đề"
                 hop.khungDe.addView(h.root)
-                dangMo.forEach { dongDe(it, tenDayDu = true, sau = false) }
+                dangMo.forEach { dongDe(it, dau = true) }
             }
             nhom.forEach { n ->
                 val h = ItemDeThiNhomBinding.inflate(lop, hop.khungDe, false)
                 val dangMoNhom = mo[n.ky] == true
+                val cacDuoc = n.cac.filter { duoc(it) }
+                val soChon = cacDuoc.count { it.ma in chon }
                 h.muiNhom.text = if (dangMoNhom) "▼" else "▶"
                 h.tenNhom.text = n.ten
-                h.demNhom.text = HangDeThi.demNhom(n)
+                h.demNhom.text = HangDeThi.demNhom(n, soChon)
+                if (cacDuoc.isEmpty()) {
+                    h.oTich.visibility = View.INVISIBLE
+                } else {
+                    datO(h.oTich, when (soChon) { 0 -> O.TRONG; cacDuoc.size -> O.TICH; else -> O.MOT_PHAN })
+                    // Bam o tich: tich het, hay bo het khi da tich du. Khong mo hay thu nhom.
+                    h.oTich.setOnClickListener {
+                        if (soChon == cacDuoc.size) cacDuoc.forEach { chon.remove(it.ma) }
+                        else cacDuoc.forEach { chon += it.ma }
+                        ve()
+                    }
+                }
                 h.root.setOnClickListener {
                     mo[n.ky] = !dangMoNhom
                     ve()
                 }
                 hop.khungDe.addView(h.root)
-                if (dangMoNhom) n.cac.forEach { dongDe(it, tenDayDu = false, sau = true) }
+                if (dangMoNhom) n.cac.forEach { dongDe(it, dau = false) }
             }
+            veNut()
         }
 
         ve()
@@ -88,7 +141,75 @@ object HopDeThi {
             .setTitle(tieuDe)
             .setView(hop.root)
             .setNegativeButton(R.string.huy, null)
+            // Bam gan lai sau show() de doi chu, sang tat theo so de dang tich.
+            .setPositiveButton("Mở đề", null)
             .show()
+        dlg?.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            val ds = cac.filter { it.ma in chon }
+            if (ds.isEmpty()) return@setOnClickListener
+            dlg?.dismiss()
+            moCac(ds)
+        }
+        veNut()
+    }
+
+    /**
+     * Hoi lai mot lan truoc khi mo cac de da tich: ten tung de, canh bao nen vang (de chua toi pham
+     * vi, de con da lam), mot cau ghi chu. Chu o [HangDeThi.hoiMo]. Bam "Mở" thi goi [mo].
+     */
+    fun hoiMo(context: Context, cac: List<DeThiTT>, con: String, mo: () -> Unit) {
+        val hoi = HangDeThi.hoiMo(cac, con)
+        val dp = context.resources.displayMetrics.density
+        fun Int.dp() = (this * dp).toInt()
+        val khung = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24.dp(), 4.dp(), 24.dp(), 0)
+        }
+        fun chu(text: String, mau: Int, co: Float = 14f) = TextView(context).apply {
+            this.text = text
+            setTextColor(ContextCompat.getColor(context, mau))
+            textSize = co
+            setLineSpacing(2f * dp, 1f)
+        }
+        if (hoi.cacTen.isNotEmpty()) {
+            khung.addView(chu(hoi.cacTen.joinToString("\n") { "•  $it" }, R.color.ink, 15f))
+        }
+        hoi.canhBao.forEach { c ->
+            khung.addView(chu(c, R.color.wait_ink, 13f).apply {
+                background = GradientDrawable().apply {
+                    cornerRadius = 12.dp().toFloat()
+                    setColor(ContextCompat.getColor(context, R.color.wait_soft))
+                }
+                setPadding(10.dp(), 8.dp(), 10.dp(), 8.dp())
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = 10.dp()
+            })
+        }
+        khung.addView(chu(hoi.ghiChu, R.color.ink_soft), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 10.dp() })
+        MaterialAlertDialogBuilder(context)
+            .setTitle(hoi.tieuDe)
+            .setView(ScrollView(context).apply { addView(khung) })
+            .setPositiveButton(if (cac.size == 1) "Mở đề" else "Mở ${cac.size} đề") { _, _ -> mo() }
+            .setNegativeButton(R.string.huy, null)
+            .show()
+    }
+
+    private enum class O { TRONG, TICH, MOT_PHAN }
+
+    /** Ve o tich: trong (vien xanh nhat), tich (nen xanh, dau tich trang), mot phan (gach ngang). */
+    private fun datO(tv: TextView, o: O) {
+        val ct = tv.context
+        val dp = ct.resources.displayMetrics.density
+        tv.visibility = View.VISIBLE
+        tv.text = when (o) { O.TICH -> "✓"; O.MOT_PHAN -> "–"; O.TRONG -> "" }
+        tv.setTextColor(ContextCompat.getColor(ct, if (o == O.MOT_PHAN) R.color.brand else android.R.color.white))
+        tv.background = GradientDrawable().apply {
+            cornerRadius = 6 * dp
+            setColor(ContextCompat.getColor(ct, when (o) { O.TICH -> R.color.brand; O.MOT_PHAN -> R.color.brand_soft; O.TRONG -> R.color.surface }))
+            setStroke((2 * dp).toInt(), ContextCompat.getColor(ct, if (o == O.TRONG) R.color.vien_san else R.color.brand))
+        }
     }
 
     /**

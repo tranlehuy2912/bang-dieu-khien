@@ -56,7 +56,6 @@
          HangDeThi nen khong con chuoi bang_de_thi. Nut cua hang mo danh sach de cua mon do; nut
          "Mở đề" nam trong hop hoi lai, bam moi gui lenh. -->
     <string name="bang_xem_de_thi">Xem đề</string>
-    <string name="bang_mo_de_thi">Mở đề</string>
     <string name="bang_pin">Pin %1$d%%</string>
     <string name="bang_pin_sac">Đang sạc %1$d%%</string>
     <string name="bang_bai_cho">%1$d bài đang chờ duyệt</string>

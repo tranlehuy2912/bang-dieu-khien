@@ -29,6 +29,11 @@ import java.util.Locale
  * cuoi ky I, giua ky II, cuoi ky II, vao lop 10) doc tu ma de, ky khong con de mo duoc thi thu
  * gon ([moSan]). Bam de dang mo ma con chua bat dau thi hoi dong de ([hoiDong], lenh DONGDETHI).
  *
+ * MO NHIEU DE MOT LAN (8/12/2026, Ba Huy chot theo ban mau mau-mo-nhieu-de.html). Truoc do moi lan
+ * chi mo duoc mot de: bam de, hoi lai, gui MODETHI, muon mo nam de thi lam lai nam lan. Nay moi de
+ * mo duoc co o tich ([chonDuoc]), tich o o ten ky la chon ca ky, roi bam "Mở N đề": hoi lai mot lan
+ * ([hoiMo]) va gui mot lenh MOCACDETHI.
+ *
  * LOP 9 (30/11/2026, Ba Huy chot). Tablet mo phan lop 9 thi gui ca de lop 9 (truong lop cua tung de,
  * [DeThiTT.lop]). Luc do moi mon moi lop mot hang, hang lop 9 truoc vi la lop dang hoc, va tieu de
  * ghi ro lop ("Đề thi thử Toán 9", "Đề thi thử Toán 8"). Chua co de lop 9 nao thi hang va tieu de
@@ -139,11 +144,12 @@ object HangDeThi {
      * Phan thieu ghi nguyen chu tablet gui ("thiếu Bài 15–17"), de Ba Huy thay ngay phai cho lop
      * hoc toi dau. Tablet ban cu khong gui phan thieu, luc do ghi pham vi.
      */
-    fun dongPhu(d: DeThiTT, con: String): String = listOfNotNull(
+    fun dongPhu(d: DeThiTT, con: String, bayGio: Long = System.currentTimeMillis()): String = listOfNotNull(
         when (d.tt) {
             DeThiTT.KHOA -> d.thieu.ifBlank { d.phamVi.takeIf { it.isNotBlank() }?.let { "cần ${canHoc(it)}" }.orEmpty() }
             DeThiTT.MO -> "$con chưa bắt đầu"
-            DeThiTT.XONG -> d.nopLuc.takeIf { it > 0L }?.let { "nộp ${ngay(it)}" }
+            DeThiTT.XONG -> if (nopHomNay(d, bayGio)) "nộp hôm nay, từ mai mới làm lại được"
+                else d.nopLuc.takeIf { it > 0L }?.let { "nộp ${ngay(it)}" }
             else -> null
         }?.takeIf { it.isNotBlank() },
         if (d.daDong) "Ba Huy đã đóng, tablet không tự mở lại" else null
@@ -181,11 +187,55 @@ object HangDeThi {
     fun moSan(n: Nhom): Boolean =
         n.cac.any { it.tt == DeThiTT.SAN || it.tt == DeThiTT.MO || it.tt == DeThiTT.DANG }
 
-    /** Chu ben phai ten nhom: "đã làm 4/8", them ", chưa tới phạm vi" khi ca nhom chua toi. */
-    fun demNhom(n: Nhom): String {
+    /**
+     * Chu ben phai ten nhom: "đã làm 4/8", them ", chưa tới phạm vi" khi ca nhom chua toi, va
+     * ", chọn 2" khi Ba Huy dang tich [soChon] de trong nhom (de nhom thu gon van thay minh da tich).
+     */
+    fun demNhom(n: Nhom, soChon: Int = 0): String {
         val lam = n.cac.count { it.daNop || it.tt == DeThiTT.XONG }
         val chuaToi = n.cac.all { it.tt == DeThiTT.KHOA }
-        return "đã làm $lam/${n.cac.size}" + if (chuaToi) ", chưa tới phạm vi" else ""
+        return "đã làm $lam/${n.cac.size}" + (if (chuaToi) ", chưa tới phạm vi" else "") +
+            if (soChon > 0) ", chọn $soChon" else ""
+    }
+
+    /**
+     * De nop trong ngay hom nay (theo gio may nay): tablet khong cho mo lai toi hom sau
+     * (GiaiDe.moDeThi ben tablet), nen o day khong cho tich.
+     */
+    fun nopHomNay(d: DeThiTT, bayGio: Long = System.currentTimeMillis()): Boolean =
+        d.tt == DeThiTT.XONG && d.nopLuc > 0L && ngayMa(d.nopLuc) == ngayMa(bayGio)
+
+    /**
+     * De co o tich trong hop "Xem đề": moi de tru de dang mo (bam vao la hoi dong de) va de vua nop
+     * hom nay. Ca de chua toi pham vi cung tich duoc, vi Ba Huy chu dong mo; cau hoi lai noi ro.
+     */
+    fun chonDuoc(d: DeThiTT, bayGio: Long = System.currentTimeMillis()): Boolean =
+        d.tt != DeThiTT.MO && d.tt != DeThiTT.DANG && !nopHomNay(d, bayGio)
+
+    /** Cau hoi lai truoc khi mo cac de da tich: tieu de, ten tung de, cac canh bao, mot cau ghi chu. */
+    data class HoiMo(val tieuDe: String, val cacTen: List<String>, val canhBao: List<String>, val ghiChu: String)
+
+    /**
+     * Hoi lai mot lan truoc khi gui MOCACDETHI. Mot de thi tieu de ghi luon ten de, khong liet ke.
+     * Canh bao giu y cua cau hoi lai cu (truoc 8/12/2026 moi de hoi mot cau): de chua toi pham vi
+     * thi noi tablet van mo, de con da lam thi nhac lam lai chi cong phan sao hon lan truoc.
+     */
+    fun hoiMo(cac: List<DeThiTT>, con: String): HoiMo {
+        val tieuDe = cac.singleOrNull()?.let { "Mở ${it.ten} cho $con?" } ?: "Mở ${cac.size} đề cho $con?"
+        val cacTen = if (cac.size == 1) emptyList() else cac.map { it.ten }
+        val canh = mutableListOf<String>()
+        val khoa = cac.filter { it.tt == DeThiTT.KHOA }
+        if (khoa.isNotEmpty()) {
+            val dau = if (cac.size == 1) "Đề này chưa tới phạm vi" else "${khoa.size} đề chưa tới phạm vi: ${khoa.joinToString(", ") { it.ten }}"
+            val thieu = khoa.singleOrNull()?.thieu?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+            canh += "$dau$thieu. Tablet vẫn mở vì Ba Huy chủ động mở."
+        }
+        val lam = cac.filter { it.tt == DeThiTT.XONG }
+        if (lam.isNotEmpty()) {
+            val ten = if (cac.size == 1) "đề này" else lam.joinToString(", ") { it.ten }
+            canh += "$con đã làm $ten. Làm lại chỉ cộng phần sao hơn lần trước."
+        }
+        return HoiMo(tieuDe, cacTen, canh, "Đề nằm ở trang Luyện tập, $con bấm Bắt đầu thì đồng hồ mới chạy.")
     }
 
     /**
@@ -218,38 +268,13 @@ object HangDeThi {
         else "$con chưa bắt đầu đề này. Đóng thì đề biến khỏi trang Luyện tập của $con, " +
             "và tablet không tự mở lại đề này nữa. Muốn mở lại thì bấm vào đề ở đây."
 
-    /**
-     * Cau hoi lai truoc khi gui lenh mo [d]. null khi de dang mo: khong co gi de gui,
-     * BangFragment chi noi la de dang mo.
-     *
-     * Tablet mo ca de lop chua hoc toi, vi Ba Huy chu dong bam. Nen voi de do cau hoi noi lop
-     * con thieu phan nao, bang chu tablet viet: "Đề này chưa tới phạm vi (Hình học mới tới Bài
-     * 12, đề cần Bài 14). Vẫn mở cho Lê Hòa?". Chu do da co moc de can, nen khong ghep them
-     * [DeThiTT.phamVi]: ghep ca hai thi de Anh doc ra "cần học tới Unit 3 (..., đề cần Unit 3)"
-     * (thu tren may ao ngay 1/10/2026). Tablet ban cu khong gui phan thieu thi noi theo pham vi.
-     * De da lam thi nhac diem lan truoc. Hai cau sau giu nguyen nhu truoc 1/10/2026.
-     */
-    fun hoiLai(d: DeThiTT, con: String): String? = when (d.tt) {
-        DeThiTT.MO, DeThiTT.DANG -> null
-        DeThiTT.KHOA -> {
-            val can = d.phamVi.takeIf { it.isNotBlank() }?.let { "Đề này cần ${canHoc(it)}" }
-            val thieu = d.thieu.takeIf { it.isNotBlank() }
-            when {
-                thieu != null -> "Đề này chưa tới phạm vi ($thieu). Vẫn mở cho $con?"
-                can != null -> "$can, lớp chưa học tới đó. Vẫn mở cho $con?"
-                else -> "Lớp chưa học tới phạm vi của đề này. Vẫn mở cho $con?"
-            }
-        }
-        DeThiTT.XONG -> "$con đã làm đề này" +
-            (if (d.daNop) " (${d.sao}/${d.toiDa} ★)" else "") +
-            ". Làm lại chỉ cộng phần sao hơn lần trước. Vẫn mở?"
-        else -> "Mở cho $con làm ngay. Đề nằm ở trang Luyện tập, $con bấm Bắt đầu thì đồng hồ mới chạy."
-    }
-
     /** "tới Unit 3" (de Tieng Anh, pham vi khong co ten phan) thanh "học tới Unit 3" cho xuoi cau. */
     private fun canHoc(phamVi: String): String =
         if (phamVi.startsWith("tới ")) "học $phamVi" else phamVi
 
     /** "28/09", theo gio may nay. */
     private fun ngay(luc: Long): String = SimpleDateFormat("dd/MM", VN).format(Date(luc))
+
+    /** "20261208": de so hai moc co cung mot ngay khong, theo gio may nay. */
+    private fun ngayMa(luc: Long): String = SimpleDateFormat("yyyyMMdd", VN).format(Date(luc))
 }

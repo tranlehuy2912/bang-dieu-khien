@@ -959,12 +959,13 @@ class BangFragment : Fragment() {
 
     /**
      * Hop "Xem đề" cua mot mon: de dang mo o tren, roi tung ky, moi de mot nhan mau (8/12/2026,
-     * xem [HopDeThi]). Bam mot de thi tuy tinh trang:
-     *  - de dang mo ma con chua bat dau: hoi dong de, gui [Lenh.DONG_DE_THI] ([hoiDongDeThi]);
-     *  - de con dang lam: chi noi la khong dong duoc (Ba Huy chot khong bo phan con dang lam);
-     *  - de con lai: hoi lai mot cau roi gui [Lenh.MO_DE_THI], xem [HangDeThi.hoiLai]: tablet mo ca
-     *    de lop chua hoc toi, nen Ba Huy nen biet minh dang mo mot de con chua hoc toi (de can toi
-     *    dau, lop con thieu phan nao), hay mot de con da lam roi.
+     * xem [HopDeThi]). Trong hop:
+     *  - bam de dang mo ma con chua bat dau: hoi dong de, gui [Lenh.DONG_DE_THI] ([hoiDongDeThi]);
+     *  - bam de con dang lam: chi noi la khong dong duoc (Ba Huy chot khong bo phan con dang lam);
+     *  - tich cac de khac roi bam "Mở N đề": hoi lai mot lan roi gui [Lenh.MO_CAC_DE_THI] (cung ngay,
+     *    Ba Huy chot mo nhieu de mot lan). Truoc do moi lan bam mot de la hoi lai va gui mot lenh
+     *    [Lenh.MO_DE_THI]. Cau hoi lai noi de nao chua toi pham vi, de nao con da lam: tablet mo ca
+     *    de lop chua hoc toi, nen Ba Huy nen biet minh dang mo gi.
      */
     private fun hoiMoDeThi(mon: String, lop: Int) {
         val tatCa = moiNhat?.deThi.orEmpty()
@@ -972,13 +973,20 @@ class BangFragment : Fragment() {
         if (ds.isEmpty()) return
         val con = getString(R.string.child_name)
         val ghiLop = tatCa.any { it.lop != DeThiTT.LOP_8 }
-        HopDeThi.hien(requireContext(), HangDeThi.tieuDe(mon, if (ghiLop) lop else null), ds, con) { d ->
-            when (d.tt) {
-                DeThiTT.MO -> hoiDongDeThi(d)
-                DeThiTT.DANG -> Dinh.noi(requireContext(), "$con đang làm ${d.ten}, không đóng được.")
-                else -> xacNhanMoDeThi(d)
+        HopDeThi.hien(
+            requireContext(), HangDeThi.tieuDe(mon, if (ghiLop) lop else null), ds, con,
+            bamDeMo = { d ->
+                when (d.tt) {
+                    DeThiTT.MO -> hoiDongDeThi(d)
+                    else -> Dinh.noi(requireContext(), "$con đang làm ${d.ten}, không đóng được.")
+                }
+            },
+            moCac = { chon ->
+                HopDeThi.hoiMo(requireContext(), chon, con) {
+                    gui(Lenh.MO_CAC_DE_THI, giaTri = chon.map { it.ma })
+                }
             }
-        }
+        )
     }
 
     /**
@@ -991,20 +999,6 @@ class BangFragment : Fragment() {
             .setTitle("Đóng ${d.ten}?")
             .setMessage(noi)
             .setPositiveButton("Đóng đề") { _, _ -> gui(Lenh.DONG_DE_THI, chu = d.ma) }
-            .setNegativeButton(R.string.huy, null)
-            .show()
-    }
-
-    private fun xacNhanMoDeThi(d: DeThiTT) {
-        val noi = HangDeThi.hoiLai(d, getString(R.string.child_name))
-            ?: return Dinh.noi(
-                requireContext(),
-                "${d.ten} " + (if (d.tt == DeThiTT.DANG) "đang làm" else "đang mở") + " trên tablet."
-            )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Mở ${d.ten}?")
-            .setMessage(noi)
-            .setPositiveButton(R.string.bang_mo_de_thi) { _, _ -> gui(Lenh.MO_DE_THI, chu = d.ma) }
             .setNegativeButton(R.string.huy, null)
             .show()
     }

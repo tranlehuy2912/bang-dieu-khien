@@ -40,12 +40,26 @@ class DinhTest {
             "Giữ 1 tiếng 30 phút Ba Huy cho, tablet sắp cộng",
             Dinh.giuSang(GiuSang(90, 0, 0L), null)
         )
+        // Phut viec nha xong trong gio ngu (28/12/2026).
+        assertEquals(
+            "Giữ 20 phút việc nhà, 07:00 tablet cộng",
+            Dinh.giuSang(GiuSang(0, 0, 1L, viec = 20), "07:00")
+        )
+        assertEquals(
+            "Giữ 65 phút (30 phút Ba Huy cho, 15 phút làm bài, 20 phút việc nhà), 07:00 tablet cộng"
+                .replace("65 phút", Dinh.phut(65)),
+            Dinh.giuSang(GiuSang(30, 15, 1L, viec = 20), "07:00")
+        )
     }
 
     @Test
     fun doc_giu_sang_bo_qua_ban_khong_giu_gi() {
         // Firestore tra so la Long.
         assertEquals(GiuSang(30, 15, 9L), GiuSang.doc(mapOf("cho" to 30L, "bai" to 15L, "luc" to 9L)))
+        assertEquals(
+            GiuSang(0, 0, 9L, viec = 20),
+            GiuSang.doc(mapOf("cho" to 0L, "bai" to 0L, "viec" to 20L, "luc" to 9L))
+        )
         assertNull(GiuSang.doc(mapOf("cho" to 0L, "bai" to 0L, "luc" to 0L)))
         assertNull(GiuSang.doc(null))
     }

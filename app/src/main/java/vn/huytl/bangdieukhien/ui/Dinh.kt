@@ -137,15 +137,14 @@ object Dinh {
      * gio ngu ma tablet chua cong, lan xet sau tablet cong.
      *
      * Phan cua bai ghi "làm bài" chu khong ghi "bài chấm": tablet giu ca phut lam tren may xong
-     * trong gio ngu, khong chi phut Claude cham.
+     * trong gio ngu, khong chi phut Claude cham. Tu 28/12/2026 co them phan "việc nhà".
      */
     fun giuSang(g: GiuSang, gio: String?): String {
-        val tong = phut(g.cho + g.bai)
-        val gom = when {
-            g.bai <= 0 -> "$tong Ba Huy cho"
-            g.cho <= 0 -> "$tong làm bài"
-            else -> "$tong (${phut(g.cho)} Ba Huy cho, ${phut(g.bai)} làm bài)"
-        }
+        val cac = listOf(g.cho to "Ba Huy cho", g.bai to "làm bài", g.viec to "việc nhà")
+            .filter { it.first > 0 }
+        val tong = phut(cac.sumOf { it.first })
+        val gom = cac.singleOrNull()?.let { "$tong ${it.second}" }
+            ?: "$tong (${cac.joinToString(", ") { "${phut(it.first)} ${it.second}" }})"
         val khi = if (gio != null) "$gio tablet cộng" else "tablet sắp cộng"
         return "Giữ $gom, $khi"
     }

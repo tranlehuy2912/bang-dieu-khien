@@ -203,16 +203,18 @@ data class TrangThai(
  *
  * [cho] la phut Ba Huy bam Cho trong gio ngu, [bai] la phut lam bai xong trong gio ngu, [luc]
  * la luc tablet se cong; 0 la da qua gio ngu ma tablet chua cong, lan xet sau cong tiep.
+ * [viec] la phut viec nha xong trong gio ngu (28/12/2026), tablet ban cu khong gui thi la 0.
  */
-data class GiuSang(val cho: Int, val bai: Int, val luc: Long) {
+data class GiuSang(val cho: Int, val bai: Int, val luc: Long, val viec: Int = 0) {
     companion object {
         /** null khi khong co truong hay khong giu phut nao. Firestore tra so la Long. */
         fun doc(o: Any?): GiuSang? {
             val m = o as? Map<*, *> ?: return null
             val cho = (m["cho"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
             val bai = (m["bai"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
-            if (cho + bai <= 0) return null
-            return GiuSang(cho, bai, (m["luc"] as? Number)?.toLong() ?: 0L)
+            val viec = (m["viec"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
+            if (cho + bai + viec <= 0) return null
+            return GiuSang(cho, bai, (m["luc"] as? Number)?.toLong() ?: 0L, viec)
         }
     }
 }

@@ -551,10 +551,14 @@ class BangFragment : Fragment() {
      * Nut "Bớt 15'" tung nam o hang nay, chi hien luc dang choi. Tu 8/10/2026 bot gio co
      * che giong cho them (anh Huy chot) nen nut do thanh nut "Bớt" do o cuoi hang cho gio,
      * xem [hoiPhutBot].
+     *
+     * Con viec nha chua xong thi khong co nut "Chơi tiếp" (28/12/2026), nhu nut chinh tren
+     * tablet: bam luc do thi dong ho chay sau man chan viec nha, Le Hoa mat phut ma khong choi
+     * duoc. The "Việc nhà" ngay duoi noi con viec gi. Tablet cung tu choi lenh do.
      */
     private fun veHangPhien(tt: TrangThai) {
         val choi = tt.cong == Cong.DANG_CHOI && !tt.cheDoBaBat
-        val dung = tt.cong == Cong.TAM_DUNG && !tt.cheDoBaBat
+        val dung = tt.cong == Cong.TAM_DUNG && !tt.cheDoBaBat && tt.viecNha.isEmpty()
         val hien = mapOf(
             b.nutDung to (choi || dung),
             b.nutDongMay to tt.cheDoBaBat,

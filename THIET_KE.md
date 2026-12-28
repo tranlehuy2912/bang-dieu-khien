@@ -88,7 +88,8 @@ nha/{nhaId}                     { tao, tenCon, uids[], uidsPhu[], maGhep, maGhep
 │                   từ ketThucLuc. Cộng với phần đang giữ là số "được chơi" của thanh
 │                   ngày, gồm cả giờ người lớn cho. Không có trường này là tablet bản cũ
 │     doanChoiTu    epoch ms đoạn phiên đang chạy bắt đầu (0 = không có đoạn nào chạy)
-│     quyGio        số phút trong quỹ giờ chơi (29/09/2026), cho nút cấp quỹ ở tab Giờ chơi
+│     quyGio        số phút trong quỹ giờ chơi (29/09/2026), cho nút cấp quỹ ở tab Giờ chơi.
+│                   Phút lấy từ quỹ mà tới giờ ngủ chưa chơi hết thì về lại đây (28/12/2026)
 │     giuSang       { cho, bai, luc }: phút tablet giữ tới lúc hết giờ ngủ (08/11/2026).
 │                   cho là phút Ba Huy cho, bai là phút làm bài, luc là lúc tablet cộng
 │                   (0 là đã qua giờ ngủ mà chưa cộng). Tab Giờ chơi hiện thẻ "Giữ ..."
@@ -135,6 +136,10 @@ nha/{nhaId}                     { tao, tenCon, uids[], uidsPhu[], maGhep, maGhep
 │     gioiHanApp    { goi: số phút mỗi ngày }, mục "Giờ riêng từng app". Lệnh CAIDAT
 │                   gioiHanApp chỉ đổi các app có trong map gửi đi, 0 là bỏ. Bảng
 │                   điều khiển sửa được từ 27/09/2026, mỗi lần một app
+│     gioLayQuy     { bat, tuThu, tu, toiThu, toi }: khoảng mỗi tuần Lê Hòa tự lấy phút từ
+│                   quỹ trên tablet (28/12/2026), thứ theo Calendar.DAY_OF_WEEK, phút tính
+│                   từ 0 giờ. Lúc mới cài là 17:00 thứ bảy tới 20:00 chủ nhật. Không có
+│                   trường này là tablet bản cũ, Bảng điều khiển ẩn dòng "Giờ lấy quỹ"
 │     appChan, appAi, khoaCaiDat, gioNgu, gioDay, và tranPhutMoiNgay (vẫn ghi dù trần
 │                   chung đã bỏ ngày 29/09/2026, để Bảng điều khiển bản cũ không hỏng)
 │     pinBat, pinPhut, pinPhutDung, appTamDung   tiết kiệm pin khi tablet tắt màn
@@ -199,7 +204,7 @@ nha/{nhaId}                     { tao, tenCon, uids[], uidsPhu[], maGhep, maGhep
 │            DOCVO       bỏ từ 30/09/2026 (từng là kết quả Claude đọc tấm vở máy không
 │                        đọc được); tablet trả lời là không nhận nữa
 │            CAPQUY      cấp giờ từ quỹ giờ chơi (29/09/2026); thiếu phut hay 0 là cấp
-│                        hết quỹ
+│                        hết quỹ. Cấp được cả ngoài khoảng gioLayQuy
 │            XUCAU       Ba Huy tự xử câu Claude đọc chưa chắc hay chấm đúng mà không ghi
 │                        số dòng (29/09/2026): Đúng kèm số dòng, Sai, hay Chụp lại.
 │                        giaTri giống CHAMBAI: gửi lại nguyên bản Claude, chỉ đổi các câu
@@ -437,7 +442,8 @@ gỡ trong `onStop`.
   qua nửa đêm thì tự sang ngày mới.
 - **Lịch học** (`LichFragment`): thời khoá biểu cả tuần, xem mục "Thời khoá biểu chép
   sang".
-- **Cài đặt** (`CaiDatFragment`): cấu hình tablet qua lệnh `CAIDAT`, nhóm "Laptop" (tỉ lệ
+- **Cài đặt** (`CaiDatFragment`): cấu hình tablet qua lệnh `CAIDAT` (dòng "Giờ lấy quỹ" ở
+  nhóm "Giờ giấc" thêm ngày 28/12/2026, hộp `HopGioLayQuy`), nhóm "Laptop" (tỉ lệ
   đổi phút chơi sang Netflix, và mục Bật/Tắt "Firefox chỉ được mở Netflix" ghi thẳng
   `laptop/{maNha}`, chuyển từ tab Giờ chơi sang ngày 07/10/2026), nhóm "Tiết kiệm pin"
   (05/11/2026: công tắc, hai mục số phút, app tạm dừng, dòng báo khi tablet chưa làm được),

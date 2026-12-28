@@ -22,6 +22,7 @@ import vn.huytl.bangdieukhien.data.CaiDat
 import vn.huytl.bangdieukhien.data.CaiDatPin
 import vn.huytl.bangdieukhien.data.Duong
 import vn.huytl.bangdieukhien.data.GioDiHoc
+import vn.huytl.bangdieukhien.data.GioLayQuy
 import vn.huytl.bangdieukhien.data.Kho
 import vn.huytl.bangdieukhien.data.KhungGio
 import vn.huytl.bangdieukhien.data.Lenh
@@ -196,6 +197,15 @@ class CaiDatFragment : Fragment() {
                 muc("Giờ đi học", GioDiHoc.tomTat(kh), "Khoá máy lúc đi học, đặt theo từng thứ") {
                     HopGioDiHoc.mo(requireContext(), "Giờ đi học của tablet", kh) {
                         guiCaiDat(Duong.F_KHOA_HOC, GioDiHoc.luuFirestore(it))
+                    }
+                }
+            },
+            // Khoang Le Hoa tu lay phut tu quy (anh Huy chon mau 1 ngay 28/12/2026), xem
+            // [HopGioLayQuy]. Tablet ban cu khong ghi muc nay thi an dong.
+            c.gioLayQuy?.let { k ->
+                muc("Giờ lấy quỹ", if (k.bat) "Bật" else "Tắt", GioLayQuy.moTa(k)) {
+                    HopGioLayQuy.mo(requireContext(), k) {
+                        guiCaiDat(Duong.F_GIO_LAY_QUY, GioLayQuy.luuFirestore(it))
                     }
                 }
             }

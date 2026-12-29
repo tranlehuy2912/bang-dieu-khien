@@ -200,6 +200,15 @@ class CaiDatFragment : Fragment() {
                     }
                 }
             },
+            // The nhac "Còn 41 phút nữa phải chuẩn bị đi học" hien truoc gio khoa bao lau (anh Huy
+            // chot 29/12/2026), chung cho moi thu. Tablet ban cu khong ghi muc nay thi an dong.
+            c.nhacDiHoc?.let { phut ->
+                muc("Nhắc trước giờ đi học", chuNhac(phut), "Tablet hiện thẻ nhắc trước giờ khoá") {
+                    hoiPhut("Nhắc trước giờ đi học", Duong.CAC_MUC_NHAC_DI_HOC, phut, ::chuNhac) {
+                        guiCaiDat(Duong.F_NHAC_DI_HOC, it)
+                    }
+                }
+            },
             // Khoang Le Hoa tu lay phut tu quy (anh Huy chon mau 1 ngay 28/12/2026), xem
             // [HopGioLayQuy]. Tablet ban cu khong ghi muc nay thi an dong.
             c.gioLayQuy?.let { k ->
@@ -374,11 +383,20 @@ class CaiDatFragment : Fragment() {
 
     private fun chuPhut(phut: Int) = if (phut == 0) "Ngay" else "$phut phút"
 
-    /** Chon mot muc so phut trong [cac], nhu hop chon ti le doi phut phim. */
-    private fun hoiPhut(tieuDe: String, cac: List<Int>, dangLa: Int, xong: (Int) -> Unit) {
+    /** Chu cua muc "Nhắc trước giờ đi học": 0 la khong nhac, khac "Ngay" cua nhom Tiet kiem pin. */
+    private fun chuNhac(phut: Int) = if (phut == 0) "Không nhắc" else "$phut phút"
+
+    /** Chon mot muc so phut trong [cac], nhu hop chon ti le doi phut phim. [chu] la chu tung muc. */
+    private fun hoiPhut(
+        tieuDe: String,
+        cac: List<Int>,
+        dangLa: Int,
+        chu: (Int) -> String = ::chuPhut,
+        xong: (Int) -> Unit
+    ) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(tieuDe)
-            .setSingleChoiceItems(cac.map { chuPhut(it) }.toTypedArray(), cac.indexOf(dangLa)) { d, i ->
+            .setSingleChoiceItems(cac.map { chu(it) }.toTypedArray(), cac.indexOf(dangLa)) { d, i ->
                 d.dismiss()
                 if (cac[i] != dangLa) xong(cac[i])
             }

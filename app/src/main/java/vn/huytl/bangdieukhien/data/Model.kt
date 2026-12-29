@@ -818,6 +818,11 @@ data class CaiDat(
      */
     val khoaHoc: Map<Int, NgayKhoa>? = null,
     /**
+     * The nhac tren tablet hien truoc gio khoa bao nhieu phut (29/12/2026), 0 la khong nhac, xem
+     * [Duong.F_NHAC_DI_HOC]. null la tablet ban cu, chua co muc nay: man Cai dat an dong do.
+     */
+    val nhacDiHoc: Int? = null,
+    /**
      * Cong tac "Mở phần lớp 9" cua tablet (30/11/2026), xem [Duong.F_MO_LOP9]. null la tablet ban cu,
      * chua co muc nay: man Cai dat an cong tac.
      */
@@ -857,6 +862,7 @@ data class CaiDat(
                     )
                 },
                 khoaHoc = GioDiHoc.doc(d.get(Duong.F_KHOA_HOC)),
+                nhacDiHoc = d.getLong(Duong.F_NHAC_DI_HOC)?.toInt(),
                 moLop9 = d.getBoolean(Duong.F_MO_LOP9),
                 gioLayQuy = GioLayQuy.doc(d.get(Duong.F_GIO_LAY_QUY))
             )

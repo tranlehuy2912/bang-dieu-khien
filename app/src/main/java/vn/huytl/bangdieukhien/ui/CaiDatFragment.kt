@@ -1,8 +1,10 @@
 package vn.huytl.bangdieukhien.ui
 
 import android.app.TimePickerDialog
+import android.content.DialogInterface
 import android.content.Intent
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,6 +28,7 @@ import vn.huytl.bangdieukhien.data.GioLayQuy
 import vn.huytl.bangdieukhien.data.Kho
 import vn.huytl.bangdieukhien.data.KhungGio
 import vn.huytl.bangdieukhien.data.Lenh
+import vn.huytl.bangdieukhien.data.MucKiem
 import vn.huytl.bangdieukhien.data.Nha
 import vn.huytl.bangdieukhien.data.TinhTrangLaptop
 import vn.huytl.bangdieukhien.data.TinhTrangTuXa
@@ -222,6 +225,8 @@ class CaiDatFragment : Fragment() {
             // 7/10/2026, roi chuyen xuong nhom Laptop, tu 16/11/2026 nam o trang Laptop.
         ).toTypedArray()))
 
+        veNhomKiemGio(c)
+
         // Tam muc "Ứng dụng" tach lam hai nhom theo nghia (16/11/2026): app duoc dung luc nao, va
         // app bi chan hay bi theo doi. Thu tu tung muc trong nhom giu nhu cu.
         b.than.addView(tieu("App được dùng"))
@@ -280,6 +285,55 @@ class CaiDatFragment : Fragment() {
         veNhomHoc(c)
         veNhomPin(c)
         veNangCao()
+    }
+
+    /**
+     * Nhom "Kiếm giờ chơi" (anh Huy chot 29/12/2026): mot so phan tram chung va muc toi da moi ngay
+     * cua nam phan, xem [MucKiem]. Bam dong nao thi go so cua dong do; lenh chi mang truong vua doi,
+     * de hai lan bam lien nhau khong de len nhau bang so cu. Tablet ban cu khong ghi truong nay thi
+     * khong co nhom.
+     */
+    private fun veNhomKiemGio(c: CaiDat) {
+        val ds = c.mucKiemGio ?: return
+        b.than.addView(tieu("Kiếm giờ chơi"))
+        val cac = listOf(MucKiem.PHAN_TRAM to "Phần trăm cộng trong ngày") + MucKiem.TEN_PHAN.toList()
+        b.than.addView(nhom(*cac.map { (ten, tieuDe) ->
+            muc(tieuDe, ChuMucKiem.giaTri(ds, ten), ChuMucKiem.phu(ds, ten)) {
+                val dangLa = ds.getValue(ten)
+                hoiSo(tieuDe, ChuMucKiem.loiNhan(ten), dangLa, if (ten == MucKiem.PHAN_TRAM) 100 else MucKiem.PHUT_TOI_DA) {
+                    guiCaiDat(MucKiem.TEN, mapOf(ten to it))
+                }
+            }
+        }.toTypedArray()))
+    }
+
+    /**
+     * Go mot so tu 0 toi [toiDa]. So sai thi bao ngay duoi o va khong dong hop, nhu hop "Khác" cua
+     * the Laptop: dong lai la mat so vua go. So khong doi thi khong gui lenh.
+     */
+    private fun hoiSo(tieuDe: String, loiNhan: String, dangLa: Int, toiDa: Int, xong: (Int) -> Unit) {
+        val o = EditText(requireContext()).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(dangLa.toString())
+            setSelectAllOnFocus(true)
+            setPadding(48, 32, 48, 32)
+        }
+        val hop = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(tieuDe)
+            .setMessage(loiNhan)
+            .setView(o)
+            .setPositiveButton(R.string.xong, null)
+            .setNegativeButton(R.string.huy, null)
+            .show()
+        hop.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val so = o.text.toString().trim().toIntOrNull()
+            if (so == null || so !in 0..toiDa) {
+                o.error = "Gõ một số từ 0 tới $toiDa."
+            } else {
+                hop.dismiss()
+                if (so != dangLa) xong(so)
+            }
+        }
     }
 
     /**

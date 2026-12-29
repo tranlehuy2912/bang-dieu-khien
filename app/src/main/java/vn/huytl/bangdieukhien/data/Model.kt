@@ -831,7 +831,12 @@ data class CaiDat(
      * Khoang Le Hoa tu lay phut tu quy (28/12/2026), xem [GioLayQuy]. null la tablet ban cu, chua co
      * muc nay: man Cai dat an dong "Giờ lấy quỹ".
      */
-    val gioLayQuy: KhungQuy? = null
+    val gioLayQuy: KhungQuy? = null,
+    /**
+     * Muc toi da tung phan kiem gio va phan tram chung (29/12/2026), xem [MucKiem]. null la tablet ban
+     * cu, chua co muc nay: man Cai dat an nhom "Kiếm giờ chơi".
+     */
+    val mucKiemGio: Map<String, Int>? = null
 ) {
     companion object {
         fun doc(d: DocumentSnapshot?): CaiDat? {
@@ -864,7 +869,8 @@ data class CaiDat(
                 khoaHoc = GioDiHoc.doc(d.get(Duong.F_KHOA_HOC)),
                 nhacDiHoc = d.getLong(Duong.F_NHAC_DI_HOC)?.toInt(),
                 moLop9 = d.getBoolean(Duong.F_MO_LOP9),
-                gioLayQuy = GioLayQuy.doc(d.get(Duong.F_GIO_LAY_QUY))
+                gioLayQuy = GioLayQuy.doc(d.get(Duong.F_GIO_LAY_QUY)),
+                mucKiemGio = MucKiem.doc(d.get(MucKiem.TEN))
             )
         }
     }
